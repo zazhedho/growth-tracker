@@ -82,14 +82,19 @@ func TestListFamiliesScopesPagination(t *testing.T) {
 				t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
 			}
 			wantAll := tc.wantPage != 0
-			if svc.actor.UserID != "account" || svc.actor.CanListAny != wantAll || svc.req.Page != tc.wantPage || svc.req.Limit != tc.wantLimit {
-				t.Fatalf("service got %+v, %+v", svc.actor, svc.req)
-			}
+			assertListFamiliesCall(t, svc, wantAll, tc.wantPage, tc.wantLimit)
 			if response.CurrentPage != tc.wantPage || response.Limit != tc.wantLimit ||
 				len(response.Data) != 1 || response.Data[0].ID != "family" || (wantAll && response.Total != 42) {
 				t.Fatalf("unexpected response: %s", rec.Body.String())
 			}
 		})
+	}
+}
+
+func assertListFamiliesCall(t *testing.T, svc *serviceDouble, wantAll bool, wantPage, wantLimit int) {
+	t.Helper()
+	if svc.actor.UserID != "account" || svc.actor.CanListAny != wantAll || svc.req.Page != wantPage || svc.req.Limit != wantLimit {
+		t.Fatalf("service got %+v, %+v", svc.actor, svc.req)
 	}
 }
 
