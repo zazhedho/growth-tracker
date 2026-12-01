@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T09:20:20.672Z",
+  "title": "Design System: Catatan Tumbuh",
+  "extensions": {
+    "colorMeta": {
+      "pink": {
+        "role": "primary",
+        "displayName": "Ribbon Pink",
+        "tonalRamp": [
+          "oklch(15% 0.067 357.6)",
+          "oklch(25% 0.090 357.6)",
+          "oklch(36% 0.116 357.6)",
+          "oklch(48% 0.144 357.6)",
+          "oklch(60% 0.148 357.6)",
+          "oklch(72% 0.120 357.6)",
+          "oklch(84% 0.093 357.6)",
+          "oklch(95% 0.067 357.6)"
+        ]
+      },
+      "pink-hover": {
+        "role": "primary",
+        "displayName": "Soft Ribbon Pink",
+        "tonalRamp": [
+          "oklch(15% 0.063 356.5)",
+          "oklch(25% 0.085 356.5)",
+          "oklch(36% 0.109 356.5)",
+          "oklch(48% 0.135 356.5)",
+          "oklch(60% 0.140 356.5)",
+          "oklch(72% 0.113 356.5)",
+          "oklch(84% 0.087 356.5)",
+          "oklch(95% 0.063 356.5)"
+        ]
+      },
+      "lilac": {
+        "role": "secondary",
+        "displayName": "Lilac Ribbon",
+        "tonalRamp": [
+          "oklch(15% 0.017 300.8)",
+          "oklch(25% 0.023 300.8)",
+          "oklch(36% 0.029 300.8)",
+          "oklch(48% 0.036 300.8)",
+          "oklch(60% 0.037 300.8)",
+          "oklch(72% 0.030 300.8)",
+          "oklch(84% 0.023 300.8)",
+          "oklch(95% 0.017 300.8)"
+        ]
+      },
+      "lilac-tone": {
+        "role": "secondary",
+        "displayName": "Lilac Tone",
+        "tonalRamp": [
+          "oklch(15% 0.063 301.4)",
+          "oklch(25% 0.085 301.4)",
+          "oklch(36% 0.110 301.4)",
+          "oklch(48% 0.136 301.4)",
+          "oklch(60% 0.140 301.4)",
+          "oklch(72% 0.114 301.4)",
+          "oklch(84% 0.088 301.4)",
+          "oklch(95% 0.063 301.4)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Mint Ribbon",
+        "tonalRamp": [
+          "oklch(15% 0.017 166.1)",
+          "oklch(25% 0.023 166.1)",
+          "oklch(36% 0.029 166.1)",
+          "oklch(48% 0.036 166.1)",
+          "oklch(60% 0.037 166.1)",
+          "oklch(72% 0.030 166.1)",
+          "oklch(84% 0.023 166.1)",
+          "oklch(95% 0.017 166.1)"
+        ]
+      },
+      "mint-tone": {
+        "role": "secondary",
+        "displayName": "Mint Tone",
+        "tonalRamp": [
+          "oklch(15% 0.034 164.8)",
+          "oklch(25% 0.046 164.8)",
+          "oklch(36% 0.059 164.8)",
+          "oklch(48% 0.073 164.8)",
+          "oklch(60% 0.075 164.8)",
+          "oklch(72% 0.061 164.8)",
+          "oklch(84% 0.047 164.8)",
+          "oklch(95% 0.034 164.8)"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Sky Ribbon",
+        "tonalRamp": [
+          "oklch(15% 0.017 248.1)",
+          "oklch(25% 0.023 248.1)",
+          "oklch(36% 0.029 248.1)",
+          "oklch(48% 0.036 248.1)",
+          "oklch(60% 0.037 248.1)",
+          "oklch(72% 0.030 248.1)",
+          "oklch(84% 0.023 248.1)",
+          "oklch(95% 0.017 248.1)"
+        ]
+      },
+      "sky-tone": {
+        "role": "secondary",
+        "displayName": "Sky Tone",
+        "tonalRamp": [
+          "oklch(15% 0.051 253.5)",
+          "oklch(25% 0.068 253.5)",
+          "oklch(36% 0.088 253.5)",
+          "oklch(48% 0.109 253.5)",
+          "oklch(60% 0.112 253.5)",
+          "oklch(72% 0.091 253.5)",
+          "oklch(84% 0.070 253.5)",
+          "oklch(95% 0.051 253.5)"
+        ]
+      },
+      "butter": {
+        "role": "secondary",
+        "displayName": "Butter Ribbon",
+        "tonalRamp": [
+          "oklch(15% 0.031 94.9)",
+          "oklch(25% 0.041 94.9)",
+          "oklch(36% 0.053 94.9)",
+          "oklch(48% 0.066 94.9)",
+          "oklch(60% 0.068 94.9)",
+          "oklch(72% 0.055 94.9)",
+          "oklch(84% 0.042 94.9)",
+          "oklch(95% 0.031 94.9)"
+        ]
+      },
+      "butter-tone": {
+        "role": "secondary",
+        "displayName": "Butter Tone",
+        "tonalRamp": [
+          "oklch(15% 0.043 73.1)",
+          "oklch(25% 0.059 73.1)",
+          "oklch(36% 0.075 73.1)",
+          "oklch(48% 0.093 73.1)",
+          "oklch(60% 0.096 73.1)",
+          "oklch(72% 0.078 73.1)",
+          "oklch(84% 0.060 73.1)",
+          "oklch(95% 0.043 73.1)"
+        ]
+      },
+      "blush": {
+        "role": "secondary",
+        "displayName": "Blush Ribbon",
+        "tonalRamp": [
+          "oklch(15% 0.017 356.3)",
+          "oklch(25% 0.023 356.3)",
+          "oklch(36% 0.029 356.3)",
+          "oklch(48% 0.036 356.3)",
+          "oklch(60% 0.037 356.3)",
+          "oklch(72% 0.030 356.3)",
+          "oklch(84% 0.023 356.3)",
+          "oklch(95% 0.017 356.3)"
+        ]
+      },
+      "blush-tone": {
+        "role": "secondary",
+        "displayName": "Blush Tone",
+        "tonalRamp": [
+          "oklch(15% 0.066 357.6)",
+          "oklch(25% 0.088 357.6)",
+          "oklch(36% 0.113 357.6)",
+          "oklch(48% 0.141 357.6)",
+          "oklch(60% 0.145 357.6)",
+          "oklch(72% 0.118 357.6)",
+          "oklch(84% 0.091 357.6)",
+          "oklch(95% 0.066 357.6)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cream Paper",
+        "tonalRamp": [
+          "oklch(15% 0.017 79.1)",
+          "oklch(25% 0.023 79.1)",
+          "oklch(36% 0.029 79.1)",
+          "oklch(48% 0.036 79.1)",
+          "oklch(60% 0.037 79.1)",
+          "oklch(72% 0.030 79.1)",
+          "oklch(84% 0.023 79.1)",
+          "oklch(95% 0.017 79.1)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Warm Sheet",
+        "tonalRamp": [
+          "oklch(15% 0.007 88.6)",
+          "oklch(25% 0.007 88.6)",
+          "oklch(36% 0.007 88.6)",
+          "oklch(48% 0.007 88.6)",
+          "oklch(60% 0.007 88.6)",
+          "oklch(72% 0.007 88.6)",
+          "oklch(84% 0.007 88.6)",
+          "oklch(95% 0.007 88.6)"
+        ]
+      },
+      "keyline": {
+        "role": "neutral",
+        "displayName": "Keyline White",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(25% 0.000 89.9)",
+          "oklch(36% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(72% 0.000 89.9)",
+          "oklch(84% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Catalog Ink",
+        "tonalRamp": [
+          "oklch(15% 0.032 276.3)",
+          "oklch(25% 0.043 276.3)",
+          "oklch(36% 0.055 276.3)",
+          "oklch(48% 0.068 276.3)",
+          "oklch(60% 0.070 276.3)",
+          "oklch(72% 0.057 276.3)",
+          "oklch(84% 0.044 276.3)",
+          "oklch(95% 0.032 276.3)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Dusk Muted",
+        "tonalRamp": [
+          "oklch(15% 0.022 282.8)",
+          "oklch(25% 0.029 282.8)",
+          "oklch(36% 0.037 282.8)",
+          "oklch(48% 0.046 282.8)",
+          "oklch(60% 0.048 282.8)",
+          "oklch(72% 0.039 282.8)",
+          "oklch(84% 0.030 282.8)",
+          "oklch(95% 0.022 282.8)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rose Rule",
+        "tonalRamp": [
+          "oklch(15% 0.017 0.3)",
+          "oklch(25% 0.023 0.3)",
+          "oklch(36% 0.029 0.3)",
+          "oklch(48% 0.036 0.3)",
+          "oklch(60% 0.037 0.3)",
+          "oklch(72% 0.030 0.3)",
+          "oklch(84% 0.023 0.3)",
+          "oklch(95% 0.017 0.3)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control Grey",
+        "tonalRamp": [
+          "oklch(15% 0.017 301.7)",
+          "oklch(25% 0.023 301.7)",
+          "oklch(36% 0.029 301.7)",
+          "oklch(48% 0.036 301.7)",
+          "oklch(60% 0.037 301.7)",
+          "oklch(72% 0.030 301.7)",
+          "oklch(84% 0.023 301.7)",
+          "oklch(95% 0.017 301.7)"
+        ]
+      },
+      "chart-reference": {
+        "role": "neutral",
+        "displayName": "Reference Slate",
+        "tonalRamp": [
+          "oklch(15% 0.022 286.0)",
+          "oklch(25% 0.029 286.0)",
+          "oklch(36% 0.037 286.0)",
+          "oklch(48% 0.047 286.0)",
+          "oklch(60% 0.048 286.0)",
+          "oklch(72% 0.039 286.0)",
+          "oklch(84% 0.030 286.0)",
+          "oklch(95% 0.022 286.0)"
+        ]
+      },
+      "unobserved-ground": {
+        "role": "neutral",
+        "displayName": "Unobserved Grey",
+        "tonalRamp": [
+          "oklch(15% 0.006 317.8)",
+          "oklch(25% 0.006 317.8)",
+          "oklch(36% 0.006 317.8)",
+          "oklch(48% 0.006 317.8)",
+          "oklch(60% 0.006 317.8)",
+          "oklch(72% 0.006 317.8)",
+          "oklch(84% 0.006 317.8)",
+          "oklch(95% 0.006 317.8)"
+        ]
+      },
+      "unobserved-ink": {
+        "role": "neutral",
+        "displayName": "Unobserved Ink",
+        "tonalRamp": [
+          "oklch(15% 0.017 289.9)",
+          "oklch(25% 0.023 289.9)",
+          "oklch(36% 0.029 289.9)",
+          "oklch(48% 0.036 289.9)",
+          "oklch(60% 0.037 289.9)",
+          "oklch(72% 0.030 289.9)",
+          "oklch(84% 0.023 289.9)",
+          "oklch(95% 0.017 289.9)"
+        ]
+      },
+      "focus": {
+        "role": "feedback",
+        "displayName": "Focus Violet",
+        "tonalRamp": [
+          "oklch(15% 0.062 303.5)",
+          "oklch(25% 0.083 303.5)",
+          "oklch(36% 0.107 303.5)",
+          "oklch(48% 0.132 303.5)",
+          "oklch(60% 0.137 303.5)",
+          "oklch(72% 0.111 303.5)",
+          "oklch(84% 0.085 303.5)",
+          "oklch(95% 0.062 303.5)"
+        ]
+      },
+      "focus-on-ink": {
+        "role": "feedback",
+        "displayName": "Focus Pink",
+        "tonalRamp": [
+          "oklch(15% 0.055 355.1)",
+          "oklch(25% 0.074 355.1)",
+          "oklch(36% 0.095 355.1)",
+          "oklch(48% 0.118 355.1)",
+          "oklch(60% 0.122 355.1)",
+          "oklch(72% 0.099 355.1)",
+          "oklch(84% 0.076 355.1)",
+          "oklch(95% 0.055 355.1)"
+        ]
+      },
+      "danger": {
+        "role": "feedback",
+        "displayName": "Wine Danger",
+        "tonalRamp": [
+          "oklch(15% 0.054 5.8)",
+          "oklch(25% 0.073 5.8)",
+          "oklch(36% 0.094 5.8)",
+          "oklch(48% 0.116 5.8)",
+          "oklch(60% 0.120 5.8)",
+          "oklch(72% 0.098 5.8)",
+          "oklch(84% 0.075 5.8)",
+          "oklch(95% 0.054 5.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Child name-plate heading and auth headings."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings inside sheets."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Character names on cards; milestone ribbon numerals."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running copy, 16px floor, tabular figures."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, chips (800), buttons and summaries (850)."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Latest measurement values."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper",
+        "value": "0 5px 18px #2a2f5a13",
+        "purpose": "Sheets and the auth panel (--shadow)."
+      },
+      {
+        "name": "shelf",
+        "value": "0 3px 9px #0c123f4d",
+        "purpose": "Character cards at rest on the ink sidebar."
+      },
+      {
+        "name": "shelf-lifted",
+        "value": "0 6px 14px #0c123f75",
+        "purpose": "Selected character card, with translateY(-0.12rem)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ribbon-settle",
+        "value": "ribbon-settle .32s cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "The one bounce: lift 0.24rem with -2deg tilt at 45%, 0.06rem overshoot at 75%. Selected character card, focused card face, newly marked milestone ribbon. Only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "ease-settle",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Easing for the settle bounce."
+      },
+      {
+        "name": "duration-settle",
+        "value": "320ms",
+        "purpose": "Duration of the settle bounce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tiny",
+        "value": "25rem",
+        "purpose": "Record form drops to one column."
+      },
+      {
+        "name": "phone",
+        "value": "48rem",
+        "purpose": "Single column; sidebar becomes top block; character cards become a horizontal snap strip; child header sticks."
+      },
+      {
+        "name": "tablet",
+        "value": "65rem",
+        "purpose": "Growth grid stacks."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ribbon-pink primary action with ink text, such as Catat pengukuran.",
+      "html": "<button class=\"ds-btn-primary\">Catat pengukuran</button>",
+      "css": ".ds-btn-primary{min-height:2.75rem;min-width:2.75rem;padding:.5rem 1.2rem;border:1px solid transparent;border-radius:.8rem;background:var(--pink, #ff6ba7);color:var(--ink, #2a2f5a);font:850 1rem/1.5 Nunito,sans-serif;cursor:pointer}.ds-btn-primary:hover{background:var(--pink-hover, #ff89b7)}.ds-btn-primary:focus-visible{outline:3px solid var(--focus, #6d409d);outline-offset:3px}.ds-btn-primary:disabled{background:var(--lilac, #ede4ff);color:var(--muted, #565777);cursor:wait}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Sheet-filled bordered button for secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Batal</button>",
+      "css": ".ds-btn-secondary{min-height:2.75rem;padding:.5rem .9rem;border:1px solid var(--control, #8a819a);border-radius:.8rem;background:var(--sheet, #fffdf8);color:var(--ink, #2a2f5a);font:850 1rem/1.5 Nunito,sans-serif;cursor:pointer}.ds-btn-secondary:hover{background:var(--lilac, #ede4ff)}.ds-btn-secondary:focus-visible{outline:3px solid var(--focus, #6d409d);outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Underlined text action in focus violet.",
+      "html": "<button class=\"ds-btn-quiet\">Lupa kata sandi?</button>",
+      "css": ".ds-btn-quiet{min-height:2.75rem;padding:.5rem .9rem;border:1px solid transparent;border-radius:.8rem;background:transparent;color:var(--focus, #6d409d);text-decoration:underline;text-underline-offset:.22em;font:850 1rem/1.5 Nunito,sans-serif;cursor:pointer}.ds-btn-quiet:hover{background:var(--lilac, #ede4ff);color:var(--ink, #2a2f5a)}.ds-btn-quiet:focus-visible{outline:3px solid var(--focus, #6d409d);outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled sheet field with control-grey border and 44px height.",
+      "html": "<label class=\"ds-field\">Berat (kg)<input class=\"ds-input\" inputmode=\"decimal\" placeholder=\"7,4\"></label>",
+      "css": ".ds-field{display:grid;gap:.35rem;font:750 1rem/1.5 Nunito,sans-serif;color:var(--ink, #2a2f5a)}.ds-input{min-height:2.75rem;padding:.45rem .7rem;border:1px solid var(--control, #8a819a);border-radius:.75rem;background:var(--sheet, #fffdf8);color:var(--ink, #2a2f5a);font:400 1rem/1.5 Nunito,sans-serif;font-variant-numeric:tabular-nums;caret-color:var(--focus, #6d409d)}.ds-input::placeholder{color:var(--muted, #565777)}.ds-input:focus-visible{outline:3px solid var(--focus, #6d409d);outline-offset:3px}.ds-input[aria-invalid=true]{border-color:var(--danger, #852744)}"
+    },
+    {
+      "name": "Pill Tabs",
+      "kind": "chip",
+      "refersTo": "pill-tab",
+      "description": "Metric switch and milestone status pills; selected takes the child's ribbon.",
+      "html": "<div class=\"ds-pills\"><button class=\"ds-pill\" aria-pressed=\"true\">Berat</button><button class=\"ds-pill\" aria-pressed=\"false\">Panjang</button><button class=\"ds-pill\" aria-pressed=\"false\">Lingkar kepala</button></div>",
+      "css": ".ds-pills{display:flex;flex-wrap:wrap;gap:.35rem}.ds-pill{min-height:2.75rem;padding:.45rem .7rem;border:1px solid var(--control, #8a819a);border-radius:2rem;background:var(--paper, #fff6e8);color:var(--ink, #2a2f5a);font:850 1rem/1.5 Nunito,sans-serif;cursor:pointer}.ds-pill:hover,.ds-pill[aria-pressed=true]{background:var(--ribbon, #ede4ff);border-color:var(--ribbon-tone, #7045a6)}.ds-pill[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ribbon-tone, #7045a6)}.ds-pill:focus-visible{outline:3px solid var(--focus, #6d409d);outline-offset:3px}"
+    },
+    {
+      "name": "Paper Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Keylined paper container for chart, history and milestones.",
+      "html": "<section class=\"ds-sheet\"><h2 class=\"ds-sheet-title\">Perkembangan</h2><p>Catatan pengamatan untuk dibawa saat konsultasi.</p></section>",
+      "css": ".ds-sheet{padding:clamp(.9rem,2vw,1.65rem);border:2px solid #fff;border-radius:1.5rem;background:var(--sheet, #fffdf8);box-shadow:0 5px 18px #2a2f5a13;color:var(--ink, #2a2f5a);font:400 1rem/1.5 Nunito,sans-serif}.ds-sheet-title{margin:0 0 1rem;font:800 clamp(1.6rem,2.6vw,2rem)/1.05 \"Baloo 2\",sans-serif;letter-spacing:-.02em}.ds-sheet p{margin:0}"
+    },
+    {
+      "name": "Character Card",
+      "kind": "custom",
+      "refersTo": "character-card",
+      "description": "Signature: one card per child on the ink sidebar, with animal face, name plate and age chip in the child's ribbon.",
+      "html": "<div class=\"ds-shelf\"><button class=\"ds-card\" aria-pressed=\"true\"><span class=\"ds-portrait\"><svg viewBox=\"0 0 80 76\" width=\"62\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"24\" r=\"10\" fill=\"#c99a6b\"/><circle cx=\"58\" cy=\"24\" r=\"10\" fill=\"#c99a6b\"/><path d=\"M40 25c17 0 29 11 29 25 0 13-12 20-29 20s-29-7-29-20c0-14 12-25 29-25Z\" fill=\"#e0b88a\"/><circle cx=\"31\" cy=\"46\" r=\"3\" fill=\"#2a2f5a\"/><circle cx=\"49\" cy=\"46\" r=\"3\" fill=\"#2a2f5a\"/><path d=\"M36 54q4 4 8 0\" stroke=\"#2a2f5a\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/></svg></span><span class=\"ds-details\"><strong class=\"ds-plate\">Alya</strong><span class=\"ds-chip\">9 bulan</span></span></button></div>",
+      "css": ".ds-shelf{padding:1rem;background:var(--ink, #2a2f5a);border-radius:1rem}.ds-card{display:grid;grid-template-columns:4.25rem minmax(0,1fr);align-items:center;gap:.5rem;width:100%;min-height:6.5rem;padding:.5rem;text-align:start;background:var(--sheet, #fffdf8);border:2px solid #fff;border-radius:1.15rem;box-shadow:0 3px 9px #0c123f4d;color:var(--ink, #2a2f5a);cursor:pointer;font:400 1rem/1.5 Nunito,sans-serif}.ds-card:hover{background:var(--ribbon, #ede4ff)}.ds-card[aria-pressed=true]{transform:translateY(-.12rem);background:var(--ribbon, #ede4ff);outline:2px solid var(--ribbon, #ede4ff);outline-offset:2px;box-shadow:0 6px 14px #0c123f75}.ds-card:focus-visible{outline:3px solid #ff98c1;outline-offset:3px}.ds-portrait{display:grid;place-items:center;aspect-ratio:1;border-radius:.85rem;background:var(--ribbon, #ede4ff)}.ds-card[aria-pressed=true] .ds-portrait,.ds-card[aria-pressed=true] .ds-chip{background:var(--sheet, #fffdf8)}.ds-details{display:grid;justify-items:start;gap:.15rem}.ds-plate{padding:.12em .45em;border:1px solid var(--ribbon-tone, #7045a6);border-radius:999px;background:var(--ribbon, #ede4ff);color:var(--ribbon-tone, #7045a6);font:800 1.25rem/1.05 \"Baloo 2\",sans-serif;letter-spacing:-.02em}.ds-chip{padding:.16rem .65rem;border-radius:2rem;background:var(--ribbon, #ede4ff);color:var(--ribbon-tone, #7045a6);font-weight:800}@media (prefers-reduced-motion:no-preference){.ds-card[aria-pressed=true]{animation:ds-settle .32s cubic-bezier(.22,1,.36,1)}@keyframes ds-settle{45%{translate:0 -.24rem;rotate:-2deg}75%{translate:0 .06rem}}}"
+    },
+    {
+      "name": "Milestone Ribbons",
+      "kind": "custom",
+      "refersTo": "milestone-ribbon-seen",
+      "description": "Signature: numbered ribbon tabs; seen is filled, not seen is outlined, not yet observed is greyscale.",
+      "html": "<div class=\"ds-ribbons\"><span class=\"ds-ribbon ds-seen\">1</span><span class=\"ds-ribbon ds-not-seen\">2</span><span class=\"ds-ribbon\">3</span></div>",
+      "css": ".ds-ribbons{display:flex;gap:.6rem}.ds-ribbon{position:relative;isolation:isolate;display:grid;place-items:center;width:2.2rem;height:2.65rem;padding-bottom:.32rem;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);border-radius:.35rem .35rem 0 0;background:#e5e2e6;color:#504e61;font:800 1.25rem/1.05 \"Baloo 2\",sans-serif}.ds-seen{background:var(--ribbon-tone, #7045a6);color:#fff}.ds-not-seen{background:var(--ribbon-tone, #7045a6);color:var(--ribbon-tone, #7045a6)}.ds-not-seen::before{content:\"\";position:absolute;z-index:-1;inset:2px 2px 3px;border-radius:.25rem .25rem 0 0;clip-path:inherit;background:var(--sheet, #fffdf8)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Family Character Catalog",
+    "overview": "Each child is a beloved character in the family's own catalog, not a row in a medical form. The system is a shelf of character goods: soft paper cards with white keylines on a cream ground faintly sprinkled with dots, a deep ink shell that holds the cast, and rounded bubble lettering for every name. Each child owns one ribbon colour, and that colour follows them everywhere: their card, their name plate, their birthday chip, their line and dots on the WHO chart, and their milestone ribbons.\n\nThe density is calm. The dashboard is a familiar sidebar, chart and history, but every container is rounded, keylined and gently lifted, so the screen reads as a keepsake rather than a clinical form. Data stays exact: all figures use tabular numerals, the WHO reference curves are drawn in a quiet neutral, and only the child's own line carries colour.\n\nThis world replaces the white-card SaaS dashboard with a single blue accent. It came from the owner adopting the catalog challenger `pop-culture-shelf-character-goods-catalog` (Character Goods Catalog).",
+    "keyCharacteristics": [
+      "Cream paper ground (with faint two-tone dot sprinkles) under white-keylined paper sheets.",
+      "An ink sidebar that holds one character card per child.",
+      "One ribbon colour per child, assigned deterministically from the child ID, with a light ground and a saturated tone.",
+      "Code-drawn rounded animal faces (six, inline SVG), never presented as photos.",
+      "Rounded bubble display type for names and headings; rounded body type at 16px; tabular figures everywhere.",
+      "Numbered ribbon tabs for milestones, filled, outlined or greyscale by status.",
+      "One small settle-bounce, and nothing else that moves."
+    ],
+    "rules": [
+      {
+        "name": "The One Ribbon Rule",
+        "body": "A child's ribbon colour is set once on the child's panel and card (as the `--ribbon` and `--ribbon-tone` pair) and every child-owned mark inherits it. Never hand-pick a ribbon colour for a single element.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-On-Pink Rule",
+        "body": "Ribbon pink is a ground for ink text, never for white text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Reference Rule",
+        "body": "The WHO curves are always Reference Slate, and only the child's own line and dots carry colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Everything Rule",
+        "body": "`font-variant-numeric: tabular-nums` is set on the root, so every date, age and measurement aligns. Don't switch it off locally.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bubble Is For Names Rule",
+        "body": "The display face is for name plates, headings, the brand and ribbon numerals. Controls, labels and data stay in the body face. The sidebar's small section headings deliberately use the body face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Keyline Rule",
+        "body": "Every paper surface (sheet, auth panel, character card, auth portrait) carries a white keyline (2px, or 3px on the auth panel). A soft shadow without the keyline is not this world.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give every child-owned mark the child's ribbon pair through `--ribbon` / `--ribbon-tone` on the child's container (`.ribbon-<name>`).",
+      "Do keep primary actions ribbon pink with ink text, at least 2.75rem tall.",
+      "Do wrap every paper surface in a white keyline with the soft paper shadow (`0 5px 18px #2a2f5a13`).",
+      "Do use Baloo 2 at weight 800 for names and headings, and Nunito at 16px or larger with tabular figures for everything else.",
+      "Do draw characters as code-drawn inline SVG animal faces, assigned deterministically, and present them as characters, not photos.",
+      "Do keep the WHO curves in Reference Slate (median solid, ±2 SD dashed) so the child's ribbon line is the only colour on the chart.",
+      "Do limit motion to the settle bounce, gated on `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "Don't return to a white-card SaaS dashboard with a single blue accent.",
+      "Don't put white text on ribbon pink or on the pastel ribbon grounds. Text on a ribbon ground uses its ribbon tone or ink.",
+      "Don't use hard offset shadows or square corners on paper surfaces.",
+      "Don't present an animal face as a photo of the child, or invent testimonials, counts or endorsements.",
+      "Don't colour the WHO reference curves with a ribbon tone, or alter their values.",
+      "Don't drop body text below 16px or touch targets below 44px."
+    ]
+  }
+}
