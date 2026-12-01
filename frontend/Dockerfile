@@ -1,7 +1,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY . .
 # Next.js bakes rewrites and NEXT_PUBLIC_* values into the build output.
 ARG BACKEND_URL=http://backend:8080
