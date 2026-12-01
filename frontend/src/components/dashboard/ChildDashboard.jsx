@@ -48,7 +48,9 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
   async function saveMeasurement(input) {
     const endpoint = path + "/measurements";
     for (const field of Object.keys(metrics)) input[field] = input[field] ? Number(input[field]) : null;
-    const saved = await api(editing ? endpoint + "/" + editing.id : endpoint, editing ? "PUT" : "POST", input);
+    const saved = await api(editing ? endpoint + "/" + editing.id : endpoint, {
+      method: editing ? "PUT" : "POST", data: input,
+    });
     setData((current) => ({
       ...current,
       records: [...current.records.filter((row) => row.id !== saved.id), saved]
@@ -59,7 +61,7 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
   }
 
   async function saveMilestone(id, status) {
-    await api(path + "/milestones/" + id, "PUT", { status });
+    await api(path + "/milestones/" + id, { method: "PUT", data: { status } });
     setData((current) => ({
       ...current,
       milestones: current.milestones.map((item) => item.id === id ? { ...item, status } : item),

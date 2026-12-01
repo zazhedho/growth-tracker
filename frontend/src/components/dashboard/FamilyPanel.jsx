@@ -44,7 +44,7 @@ function InvitationPanel({ api, family, onError, notify }) {
   }, [inviteLink]);
 
   async function createInvitation() {
-    const invite = await api("/families/" + family.id + "/invitations", "POST");
+    const invite = await api("/families/" + family.id + "/invitations", { method: "POST" });
     setInviteLink(location.origin + "/#undangan=" + encodeURIComponent(invite.token));
     notify(null);
   }

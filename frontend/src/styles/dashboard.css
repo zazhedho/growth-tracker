@@ -379,7 +379,7 @@ fieldset.metric-tabs { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 @media (forced-colors: active) {
   .metric-tabs label:has(:checked) { border-color: Highlight; color: Highlight; }
 }
-.chart-wrap { width: 100%; height: clamp(15rem, 28vw, 22rem); }
+.chart-wrap { width: 100%; height: clamp(15rem, 28vw, 22rem); margin: 0; }
 #chart { display: block; width: 100%; height: 100%; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; color: var(--muted); margin-top: .4rem; }
 .legend-item { display: inline-flex; align-items: center; gap: .45rem; }

@@ -11,7 +11,7 @@ export default function Milestones({ milestones, age, onSave, onError }) {
     <section className="sheet" aria-labelledby="milestone-title">
       <div className="section-header">
         <h2 id="milestone-title">Perkembangan</h2>
-        <label>Rentang usia
+        <label>Rentang usia{" "}
           <select value={band} onChange={(event) => setBand(Number(event.target.value))}>
             {bands.map(([start, label]) => <option key={start} value={start}>{label}</option>)}
           </select>
