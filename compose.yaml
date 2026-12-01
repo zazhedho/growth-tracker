@@ -1,0 +1,36 @@
+services:
+  backend:
+    image: ghcr.io/zazhedho/growth-tracker-backend:latest
+    container_name: growth-tracker-backend
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Jakarta
+    ports:
+      - "127.0.0.1:8083:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - /var/log/apps/growth-tracker-backend:/var/log/growth-tracker-backend
+
+  frontend:
+    image: ghcr.io/zazhedho/growth-tracker-frontend:latest
+    container_name: growth-tracker-frontend
+    depends_on:
+      - backend
+    environment:
+      - TZ=Asia/Jakarta
+    ports:
+      - "127.0.0.1:3003:3000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
