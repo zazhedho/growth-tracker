@@ -52,8 +52,8 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
     notify(null);
     setRevoking(true);
     try {
-      if (id) await api("/user/session/" + encodeURIComponent(id), "DELETE");
-      else await api("/user/sessions/revoke-others", "POST");
+      if (id) await api("/user/session/" + encodeURIComponent(id), { method: "DELETE" });
+      else await api("/user/sessions/revoke-others", { method: "POST" });
       setSessions((current) => current.filter((session) => id ? session.session_id !== id : session.is_current_session));
       notify(id ? "Sesi perangkat diakhiri." : "Sesi di perangkat lain diakhiri.");
     } catch (error) {

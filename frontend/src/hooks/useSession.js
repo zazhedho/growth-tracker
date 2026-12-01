@@ -31,7 +31,7 @@ export default function useSession() {
     store(null);
   }, [store]);
 
-  const api = useCallback(async (path, method = "GET", data, authenticated = true) => {
+  const api = useCallback(async (path, { method = "GET", data, authenticated = true } = {}) => {
     const generation = version.current;
     const token = authenticated ? session.current?.access_token : undefined;
     const ensureCurrent = () => {
@@ -71,20 +71,24 @@ export default function useSession() {
   }, [clear, store]);
 
   async function authenticate(data, signup) {
-    if (signup) await api("/user/register", "POST", data, false);
-    const value = await api("/user/login", "POST", { email: data.email, password: data.password }, false);
+    if (signup) await api("/user/register", { method: "POST", data, authenticated: false });
+    const value = await api("/user/login", {
+      method: "POST", data: { email: data.email, password: data.password }, authenticated: false,
+    });
     version.current++;
     store(value);
   }
 
   async function authenticateGoogle(credential) {
-    const value = await api("/user/google/login", "POST", { id_token: credential }, false);
+    const value = await api("/user/google/login", {
+      method: "POST", data: { id_token: credential }, authenticated: false,
+    });
     version.current++;
     store(value);
   }
 
   const changePassword = useCallback(async (data) => {
-    const value = await api("/user/change/password", "PUT", data);
+    const value = await api("/user/change/password", { method: "PUT", data });
     version.current++;
     refreshing.current = null;
     store(value);
@@ -92,7 +96,7 @@ export default function useSession() {
 
   const logout = useCallback(async () => {
     try {
-      await api("/user/logout", "POST", { refresh_token: session.current?.refresh_token });
+      await api("/user/logout", { method: "POST", data: { refresh_token: session.current?.refresh_token } });
     } finally {
       clear();
     }

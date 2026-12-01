@@ -42,13 +42,13 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
           ))}
         </fieldset>
       </div>
-      <div className="chart-wrap">
-        <canvas ref={chart} id="chart" role="img"
-          aria-label={metrics[metric].label + " menurut usia, dengan rujukan WHO dari 0 sampai 24 bulan"} />
-      </div>
+      <figure className="chart-wrap"
+        aria-label={metrics[metric].label + " menurut usia, dengan rujukan WHO dari 0 sampai 24 bulan"}>
+        <canvas ref={chart} id="chart" />
+      </figure>
       <p className="chart-legend">
         <span className="legend-item"><span className="key" aria-hidden="true" />Pengukuran anak</span>
-        {standard && <span className="legend-item"><span className="key who-key" aria-hidden="true" />
+        {standard && <span className="legend-item"><span className="key who-key" aria-hidden="true" />{" "}
           Rujukan WHO (−2 SD, median, +2 SD)
         </span>}
       </p>

@@ -39,7 +39,7 @@ export function MeasurementHistory({ records, onEdit }) {
     <details className="history">
       <DisclosureSummary>Riwayat pengukuran</DisclosureSummary>
       {records.length === 0 ? <p>Belum ada pengukuran.</p> : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabel riwayat pengukuran">
+        <section className="table-wrap" aria-label="Tabel riwayat pengukuran">
           <table>
             <thead><tr><th scope="col">Tanggal</th><th scope="col">Berat (kg)</th><th scope="col">Panjang (cm)</th>
               <th scope="col">Lingkar kepala (cm)</th><th scope="col">Tindakan</th></tr></thead>
@@ -55,7 +55,7 @@ export function MeasurementHistory({ records, onEdit }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
     </details>
   );

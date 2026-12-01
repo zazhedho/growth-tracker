@@ -31,7 +31,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
 
   useEffect(() => {
     let active = true;
-    Promise.all([api("/families"), api("/growth/settings", "GET", undefined, false)])
+    Promise.all([api("/families"), api("/growth/settings", { authenticated: false })])
       .then(([entries, settings]) => {
         if (!active) return;
         setTimezone(settings.timezone);
@@ -99,14 +99,14 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   }, [notify]);
 
   const createFamily = useCallback(async (data) => {
-    const created = await api("/families", "POST", data);
+    const created = await api("/families", { method: "POST", data });
     setFamilies((entries) => [...entries, created]);
     onSelectFamily(created.id);
     notify(null);
   }, [api, notify, onSelectFamily]);
 
   async function acceptInvitation() {
-    const joined = await api("/family-invitations/accept", "POST", { token: invitation });
+    const joined = await api("/family-invitations/accept", { method: "POST", data: { token: invitation } });
     onInvitationAccepted();
     setFamilies(await api("/families"));
     onSelectFamily(joined.family_id);
@@ -114,7 +114,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   }
 
   async function createChild(data) {
-    const created = await api("/families/" + familyId + "/children", "POST", data);
+    const created = await api("/families/" + familyId + "/children", { method: "POST", data });
     setChildLoad((current) => current?.familyId === familyId && current.entries
       ? { familyId, entries: [...current.entries.filter((entry) => entry.id !== created.id), created] }
       : current);
