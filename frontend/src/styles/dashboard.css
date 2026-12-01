@@ -527,16 +527,19 @@ td button { padding-inline: .5rem; }
     scrollbar-color: #c7aadd var(--ink); scroll-snap-type: x proximity;
   }
   .character-strip { display: contents; }
-  .character-strip > li { flex: 0 0 12.9rem; scroll-snap-align: start; }
+  /* Sized so the last child card and the add slot fit side by side even at 360px. */
+  .character-strip > li { flex: 0 0 clamp(10.5rem, 52vw, 12.9rem); scroll-snap-align: start; }
+  .children-panel::after { content: ""; flex: 0 0 .05rem; }
   .sidebar[data-compact="false"] .character-card { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .sidebar[data-compact="false"] .character-card .chip { padding-inline: .35rem; white-space: nowrap; }
   /* An empty catalog slot: the same height as a character card, so it reads as part of the collection. */
   .add-child {
-    flex: 0 0 8.5rem; flex-direction: column; justify-content: center; gap: .45rem; margin: 0; padding: .6rem;
+    flex: 0 0 6.75rem; flex-direction: column; justify-content: center; gap: .4rem; margin: 0; padding: .5rem;
     border: 2px dashed #c7aadd; border-radius: 1.15rem; background: transparent; color: var(--sheet);
     text-align: center; line-height: 1.15; scroll-snap-align: start;
   }
-  .add-child svg { width: 3.5rem; height: 3.5rem; padding: .95rem; border-radius: .85rem; background: #ffffff1f; }
+  .add-child svg { width: 3rem; height: 3rem; padding: .8rem; border-radius: .85rem; background: #ffffff1f; }
+  .add-child .sidebar-label { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
   .account-logout { display: inline-block; }
   .account-profile { grid-template-columns: 1fr; }
   .account-profile > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .65rem; }
