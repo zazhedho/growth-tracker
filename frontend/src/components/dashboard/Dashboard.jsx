@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import useSession from "../../hooks/useSession";
 import { invitationFromHash } from "../../utils/navigation";
@@ -13,9 +12,6 @@ const invitationKey = "growth-invitation";
 
 export default function Dashboard({ nonce, children }) {
   const { signedIn, api, authenticate, authenticateGoogle, changePassword, logout } = useSession();
-  const pathname = usePathname();
-  // Google needs the CSP of the original document, even after client-side navigation.
-  const [documentPath] = useState(pathname);
   const [invitation, setInvitation] = useState(null);
   const [notice, setNotice] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -77,7 +73,7 @@ export default function Dashboard({ nonce, children }) {
       <main className="public-main">
         {status}
         {signedIn === null && <output className="status-text">Memuat zegrow…</output>}
-        {signedIn === false && <AuthForm nonce={nonce} google={pathname === "/" && documentPath === "/"} authenticate={async (data, signup) => {
+        {signedIn === false && <AuthForm nonce={nonce} google={Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID)} authenticate={async (data, signup) => {
           notify(null);
           await authenticate(data, signup);
         }} {...{ authenticateGoogle, onError }} clearNotice={() => notify(null)} />}
