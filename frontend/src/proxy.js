@@ -4,7 +4,8 @@ import { NextResponse } from "next/server.js";
 export function proxy(request) {
   const nonce = randomBytes(16).toString("base64");
   const development = process.env.NODE_ENV === "development";
-  const google = request.nextUrl.pathname === "/" && Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+  // Every workspace route can show the login form; only the reset page stays free of Google.
+  const google = request.nextUrl.pathname !== "/reset-password" && Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
   const gsi = "https://accounts.google.com/gsi/";
   const evalSource = development ? " 'unsafe-eval'" : "";
   const styleSource = development ? "unsafe-inline" : "nonce-" + nonce;

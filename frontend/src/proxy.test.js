@@ -34,3 +34,20 @@ for (const [environment, google, policy] of policies) {
     });
   });
 }
+
+for (const pathname of ["/keluarga", "/akun"]) {
+  test(`allows Google sign-in on ${pathname}, where a signed-out visitor sees the login form`, () => {
+    withEnv({ NODE_ENV: "production", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "fixture-client" }, () => {
+      const csp = proxy({ nextUrl: { pathname }, headers: new Headers() }).headers.get("Content-Security-Policy");
+      assert.match(csp, /script-src [^;]*https:\/\/accounts\.google\.com\/gsi\/client/);
+      assert.match(csp, /frame-src https:\/\/accounts\.google\.com\/gsi\//);
+    });
+  });
+}
+
+test("keeps the reset page free of Google allowances", () => {
+  withEnv({ NODE_ENV: "production", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "fixture-client" }, () => {
+    const csp = proxy({ nextUrl: { pathname: "/reset-password" }, headers: new Headers() }).headers.get("Content-Security-Policy");
+    assert.doesNotMatch(csp, /accounts\.google\.com/);
+  });
+});

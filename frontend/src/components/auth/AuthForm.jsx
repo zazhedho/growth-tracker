@@ -12,13 +12,10 @@ const modeCopy = {
 };
 
 function LoginActions({ nonce, google, authenticate, onError, clearNotice, onForgot }) {
-  const googleLink = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID &&
-    <a className="text-action" href="/">Masuk dengan Google di beranda</a>;
-
   return (
     <>
       <button type="button" className="quiet" onClick={onForgot}>Lupa kata sandi?</button>
-      {google ? <GoogleSignIn {...{ nonce, authenticate, onError, clearNotice }} /> : googleLink}
+      {google && <GoogleSignIn {...{ nonce, authenticate, onError, clearNotice }} />}
     </>
   );
 }
