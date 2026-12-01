@@ -1,7 +1,10 @@
-FROM node:24-alpine AS build
+# syntax=docker/dockerfile:1
+
+# The build output is platform-independent JavaScript, so it builds natively without QEMU.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY . .
 # Next.js bakes rewrites and NEXT_PUBLIC_* values into the build output.
 ARG BACKEND_URL=http://backend:8080
