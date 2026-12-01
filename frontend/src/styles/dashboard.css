@@ -139,10 +139,17 @@ button:disabled { cursor: wait; background: var(--lilac); color: var(--muted); }
 }
 .auth-characters .animal-face { width: 82%; }
 .auth-form, .reset-panel { display: grid; gap: .8rem; align-content: start; padding: clamp(1.25rem, 4vw, 3rem); }
-.auth-form > .quiet { justify-self: start; margin-inline-start: -.9rem; }
+.auth-form { min-width: 0; }
+.auth-form .quiet { padding-block: 0; padding-inline: .35rem; }
+.auth-back { display: flex; align-items: center; gap: .4rem; justify-self: start; margin-inline-start: -.35rem; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; color: var(--muted); }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.auth-footer { max-width: none; border-top: 1px solid var(--line); padding-top: .35rem; color: var(--muted); text-align: center; }
 .reset-panel { max-width: 38rem; margin-inline: auto; }
 .reset-panel h1 { font-size: clamp(2rem, 4vw, 3rem); }
-.google-signin { min-height: 2.75rem; display: grid; align-items: center; }
+.google-signin { min-height: 2.75rem; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+.google-signin-button { zoom: 1.1; }
+.google-signin:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 999px; }
 .notice { padding: .75rem 1rem; margin: 0 auto 1rem; background: var(--mint); border-radius: .8rem; overflow-wrap: anywhere; }
 .notice.error { background: var(--blush); color: var(--danger); }
 .workspace-content > .notice { max-width: none; margin-inline: 0; }
@@ -332,6 +339,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 .form-fields > .actions { justify-content: start; }
 .auth-fields .actions > button { width: 100%; }
 .field { display: grid; gap: .35rem; min-width: 0; }
+.field-label-row { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; column-gap: .5rem; }
 .password-field { position: relative; }
 .password-field input { padding-right: 3rem; }
 .password-field .reveal {
@@ -529,6 +537,12 @@ td button { padding-inline: .5rem; }
   .auth-intro { gap: .6rem; }
 }
 @media (max-width: 25rem) {
+  .auth-intro { gap: .4rem; padding-block: .75rem; }
+  .auth-characters { margin-bottom: 0; }
+  .auth-form { gap: .4rem; padding-block: .75rem; }
+  .auth-fields .form-fields { gap: .4rem; }
+  .auth-fields .field { gap: .2rem; }
+  .auth-footer { padding-top: .15rem; }
   .record-form .form-fields { grid-template-columns: minmax(0, 1fr); }
 }
 .confirm-dialog { max-width: min(28rem, calc(100vw - 2rem)); }
