@@ -19,7 +19,7 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
     const controller = new AbortController();
     fetch("/who-curves.json", { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error();
+        if (!response.ok) throw new Error(`WHO curves request failed (${response.status})`);
         return response.json();
       }).then(setCurves).catch(() => {
         if (!controller.signal.aborted) setCurves(null);
@@ -94,13 +94,13 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
         notify(null);
         setLoadFailed(false);
         setAttempt(attempt + 1);
-      }}>Muat ulang catatan</button> : <p role="status">Memuat catatan anak…</p>)}
+      }}>Muat ulang catatan</button> : <output className="status-text">Memuat catatan anak…</output>)}
       {data && (
         <>
           {editing !== undefined && <MeasurementEditor key={editing?.id || "new"} {...{ child, timezone, onError }}
             record={editing} onSave={saveMeasurement} onCancel={closeEditor} />}
           <div className="growth-grid">
-            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} />
+            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} onError={onError} />
             <section className="sheet reading-panel" aria-labelledby="latest-title">
               <h2 id="latest-title">Ukuran terakhir</h2>
               <LatestMeasurements records={data.records} />

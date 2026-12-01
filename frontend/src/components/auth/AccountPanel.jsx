@@ -74,7 +74,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
       </div>
       <section className="sheet" aria-labelledby="profile-title">
         <h2 id="profile-title">Profil</h2>
-        {profile === null && <p role="status">Memuat profil…</p>}
+        {profile === null && <output className="status-text">Memuat profil…</output>}
         {profile === false && <p>Profil belum bisa dimuat.</p>}
         {profile && <dl className="account-profile">
           <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
@@ -110,12 +110,12 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
               Keluar dari perangkat lain
             </button>}
         </div>
-        {revoking && <p role="status">Sedang mengakhiri sesi…</p>}
+        {revoking && <output className="status-text">Sedang mengakhiri sesi…</output>}
         {!sessions && (failed ? <button type="button" onClick={() => {
           notify(null);
           setFailed(false);
           setAttempt((value) => value + 1);
-        }}>Muat ulang perangkat</button> : <p role="status">Memuat perangkat…</p>)}
+        }}>Muat ulang perangkat</button> : <output className="status-text">Memuat perangkat…</output>)}
         {sessions?.length === 0 && <p>Belum ada sesi perangkat.</p>}
         {sessions?.length > 0 && <ul className="session-list">
           {sessions.map((session) => (

@@ -38,8 +38,8 @@ export default function GoogleSignIn({ nonce, authenticate, onError, clearNotice
       <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" nonce={nonce}
         onReady={ready} onError={() => setUnavailable(true)} />
       <div ref={container} hidden={loading || unavailable} />
-      {loading && <p role="status">Sedang masuk dengan Google…</p>}
-      {unavailable && <p role="status">Tombol Google belum bisa dimuat. Muat ulang untuk mencoba lagi.</p>}
+      {loading && <output className="status-text">Sedang masuk dengan Google…</output>}
+      {unavailable && <output className="status-text">Tombol Google belum bisa dimuat. Muat ulang untuk mencoba lagi.</output>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ageInMonths, formatNumber } from "../../utils/dates";
 import { growthTicks, metrics } from "../../utils/measurements";
 
-export default function GrowthChart({ child, records, curves, tone }) {
+export default function GrowthChart({ child, records, curves, tone, onError }) {
   const [metric, setMetric] = useState("weight_kg");
   const chart = useRef(null);
 
@@ -19,25 +19,28 @@ export default function GrowthChart({ child, records, curves, tone }) {
     };
     draw();
     let active = true;
-    document.fonts.ready.then(() => { if (active) draw(); });
+    document.fonts.ready.then(() => { if (active) draw(); }).catch((error) => {
+      if (active) onError(error);
+    });
     const watcher = new ResizeObserver(draw);
     watcher.observe(canvas);
     return () => {
       active = false;
       watcher.disconnect();
     };
-  }, [metric, standard, plotted, tone]);
+  }, [metric, standard, plotted, tone, onError]);
 
   return (
     <section className="sheet" aria-labelledby="growth-title">
       <div className="section-header">
         <h2 id="growth-title">Pertumbuhan</h2>
-        <div className="metric-tabs" role="group" aria-label="Indikator pertumbuhan">
+        <fieldset className="metric-tabs">
+          <legend>Indikator pertumbuhan</legend>
           {Object.entries(metrics).map(([key, item]) => (
             <button key={key} type="button" aria-pressed={metric === key} aria-label={item.label}
               onClick={() => setMetric(key)}>{item.tab}</button>
           ))}
-        </div>
+        </fieldset>
       </div>
       <div className="chart-wrap">
         <canvas ref={chart} id="chart" role="img"
@@ -51,7 +54,7 @@ export default function GrowthChart({ child, records, curves, tone }) {
       </p>
       {curves === null && <p className="muted">Kurva rujukan belum bisa dimuat.</p>}
       {plotted.length < series.length && <p className="muted">Pengukuran setelah usia 24 bulan tersedia di riwayat.</p>}
-      {curves === undefined && <p className="muted" role="status">Memuat kurva WHO…</p>}
+      {curves === undefined && <output className="status-text muted">Memuat kurva WHO…</output>}
     </section>
   );
 }

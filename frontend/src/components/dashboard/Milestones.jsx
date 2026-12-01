@@ -62,7 +62,7 @@ function MilestoneItem({ item, number, onSave, onError }) {
             </label>
           ))}
         </div>
-        {saving && <span className="milestone-saving" role="status">Sedang menyimpan…</span>}
+        {saving && <output className="milestone-saving">Sedang menyimpan…</output>}
       </div>
     </li>
   );

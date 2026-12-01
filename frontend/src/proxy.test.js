@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { proxy } from "./proxy.js";
+
+const policies = [
+  ["development", false, "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"],
+  ["development", true, "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic' 'unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"],
+  ["production", false, "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic'; style-src 'self' 'nonce-NONCE'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"],
+  ["production", true, "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic' https://accounts.google.com/gsi/client; style-src 'self' 'nonce-NONCE' https://accounts.google.com/gsi/style; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"],
+];
+
+function withEnv(values, run) {
+  const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, values);
+  try {
+    run();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+for (const [environment, google, policy] of policies) {
+  test(`pins CSP for ${environment} with Google ${google ? "on" : "off"}`, () => {
+    withEnv({ NODE_ENV: environment, NEXT_PUBLIC_GOOGLE_CLIENT_ID: google ? "fixture-client" : "" }, () => {
+      const response = proxy({ nextUrl: { pathname: "/" }, headers: new Headers() });
+      const nonce = response.headers.get("x-middleware-request-x-nonce");
+      assert.match(nonce, /^[A-Za-z0-9+/]{22}==$/);
+      const expected = policy.replaceAll("NONCE", nonce);
+      assert.equal(response.headers.get("Content-Security-Policy"), expected);
+      assert.equal(response.headers.get("x-middleware-request-content-security-policy"), expected);
+    });
+  });
+}

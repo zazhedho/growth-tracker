@@ -41,7 +41,7 @@ export default function Dashboard({ nonce, children }) {
 
   const notify = useCallback((text) => setNotice(text ? { text } : null), []);
 
-  async function signOut() {
+  const signOut = useCallback(async () => {
     if (!await confirm({
       title: "Keluar dari zegrow?",
       message: "Kamu perlu masuk lagi untuk melihat catatan keluarga di perangkat ini.",
@@ -56,12 +56,12 @@ export default function Dashboard({ nonce, children }) {
     } finally {
       setLoggingOut(false);
     }
-  }
+  }, [confirm, logout, notify, onError]);
 
   const status = (
-    <p className={notice?.error ? "notice error" : "notice"} role="status" aria-live="polite" hidden={!notice}>
+    <output className={notice?.error ? "status-text notice error" : "status-text notice"} aria-live="polite" hidden={!notice}>
       {notice?.text}
-    </p>
+    </output>
   );
 
   if (signedIn) {
@@ -76,7 +76,7 @@ export default function Dashboard({ nonce, children }) {
       <header className="site-header"><Brand /></header>
       <main className="public-main">
         {status}
-        {signedIn === null && <p role="status">Memuat zegrow…</p>}
+        {signedIn === null && <output className="status-text">Memuat zegrow…</output>}
         {signedIn === false && <AuthForm nonce={nonce} google={pathname === "/" && documentPath === "/"} authenticate={async (data, signup) => {
           notify(null);
           await authenticate(data, signup);

@@ -1,15 +1,19 @@
 import { randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 
 export function proxy(request) {
   const nonce = randomBytes(16).toString("base64");
   const development = process.env.NODE_ENV === "development";
   const google = request.nextUrl.pathname === "/" && Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
   const gsi = "https://accounts.google.com/gsi/";
+  const evalSource = development ? " 'unsafe-eval'" : "";
+  const styleSource = development ? "unsafe-inline" : "nonce-" + nonce;
+  const googleScript = google ? " " + gsi + "client" : "";
+  const googleStyle = google ? " " + gsi + "style" : "";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}${google ? ` ${gsi}client` : ""}`,
-    `style-src 'self' '${development ? "unsafe-inline" : "nonce-" + nonce}'${google ? ` ${gsi}style` : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalSource}${googleScript}`,
+    `style-src 'self' '${styleSource}'${googleStyle}`,
     // GIS sizes its button with inline style attributes, which a nonce cannot cover.
     ...(google ? ["style-src-attr 'unsafe-inline'", "img-src 'self' data:", `connect-src 'self' ${gsi}`, `frame-src ${gsi}`] : []),
     "object-src 'none'",
