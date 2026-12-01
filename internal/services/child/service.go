@@ -31,7 +31,3 @@ func (s *Service) CreateChild(ctx context.Context, userID, familyID string, inpu
 	}
 	return s.repo.CreateChild(ctx, userID, domainchild.Child{FamilyID: familyID, Name: name, BirthDate: birthDate, Sex: input.Sex})
 }
-
-func (s *Service) FindChild(ctx context.Context, userID, childID string) (domainchild.Child, error) {
-	return s.repo.FindChild(ctx, userID, childID)
-}

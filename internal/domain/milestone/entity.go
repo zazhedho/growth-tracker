@@ -4,6 +4,11 @@ import (
 	"time"
 )
 
+type Actor struct {
+	UserID     string
+	CanListAny bool
+}
+
 type Observation struct {
 	ChildID     string    `json:"child_id"`
 	MilestoneID string    `json:"milestone_id"`

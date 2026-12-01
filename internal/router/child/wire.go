@@ -8,9 +8,6 @@ import (
 )
 
 func wire(d module.Deps) *httpchild.Handler {
-	return httpchild.New(Wire(d))
-}
-
-func Wire(d module.Deps) *servicechild.Service {
-	return servicechild.NewService(repositorychild.NewRepository(d.DB))
+	repo := repositorychild.NewRepository(d.DB)
+	return httpchild.New(servicechild.NewService(repo))
 }

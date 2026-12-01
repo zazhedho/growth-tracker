@@ -26,10 +26,6 @@ func (*repositoryDouble) CreateChild(context.Context, string, domainchild.Child)
 	return domainchild.Child{}, nil
 }
 
-func (*repositoryDouble) FindChild(context.Context, string, string) (domainchild.Child, error) {
-	return domainchild.Child{}, nil
-}
-
 func TestListChildrenPassesActorAndFamilyID(t *testing.T) {
 	for _, actor := range []domainchild.Actor{
 		{UserID: "member"},

@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/gorm"
 
+	domainchild "growth-tracker/internal/domain/child"
 	domainmilestone "growth-tracker/internal/domain/milestone"
-	domainshared "growth-tracker/internal/domain/shared"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -18,10 +18,23 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) ListObservations(ctx context.Context, userID, childID string) ([]domainmilestone.Observation, error) {
+func (r *Repository) FindChild(ctx context.Context, actor domainmilestone.Actor, childID string) (domainchild.Child, error) {
+	var child domainchild.Child
+	query := r.db.WithContext(ctx).Where("id = ?", childID)
+	if !actor.CanListAny {
+		query = query.Where(repositoryshared.ChildMembership, childID, actor.UserID)
+	}
+	err := query.Take(&child).Error
+	return child, repositoryshared.NotFound(err, domainmilestone.ErrNotFound)
+}
+
+func (r *Repository) ListObservations(ctx context.Context, actor domainmilestone.Actor, childID string) ([]domainmilestone.Observation, error) {
 	var items []domainmilestone.Observation
-	err := r.db.WithContext(ctx).Table("milestone_observations").
-		Where("child_id = ? AND "+repositoryshared.ChildMembership, childID, childID, userID).Find(&items).Error
+	query := r.db.WithContext(ctx).Table("milestone_observations").Where("child_id = ?", childID)
+	if !actor.CanListAny {
+		query = query.Where(repositoryshared.ChildMembership, childID, actor.UserID)
+	}
+	err := query.Find(&items).Error
 	return items, err
 }
 
@@ -33,5 +46,5 @@ func (r *Repository) SaveObservation(ctx context.Context, observation domainmile
 		SET status = EXCLUDED.status, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
 		observation.ChildID, observation.MilestoneID, observation.Status, observation.CreatedBy,
 		observation.UpdatedBy, observation.ChildID, observation.UpdatedBy)
-	return repositoryshared.Changed(result, domainshared.ErrNotFound)
+	return repositoryshared.Changed(result, domainmilestone.ErrNotFound)
 }

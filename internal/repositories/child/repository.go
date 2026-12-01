@@ -41,10 +41,3 @@ func (r *Repository) CreateChild(ctx context.Context, userID string, child domai
 		RETURNING *`, child.Name, child.BirthDate, child.Sex, child.FamilyID, userID).Scan(&child)
 	return child, repositoryshared.Changed(result, domainchild.ErrNotFound)
 }
-
-func (r *Repository) FindChild(ctx context.Context, userID, childID string) (domainchild.Child, error) {
-	var child domainchild.Child
-	err := r.db.WithContext(ctx).
-		Where("id = ? AND "+repositoryshared.ChildMembership, childID, childID, userID).Take(&child).Error
-	return child, repositoryshared.NotFound(err, domainchild.ErrNotFound)
-}
