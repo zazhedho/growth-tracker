@@ -47,6 +47,17 @@ func TestListMilestonesRejectsInvalidScope(t *testing.T) {
 	}
 }
 
+func TestListMilestonesHidesNonMemberChild(t *testing.T) {
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/children/"+childID+"/milestones", nil)
+	ctx.Params = gin.Params{{Key: "child_id", Value: childID}}
+	New(&serviceDouble{err: domainmilestone.ErrNotFound}).ListMilestones(ctx)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("ListMilestones = %d, want 404: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestListMilestonesScopesKeepArray(t *testing.T) {
 	for _, tc := range []struct {
 		name, query        string

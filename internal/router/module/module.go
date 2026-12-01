@@ -23,9 +23,7 @@ type Deps struct {
 	Lifecycle *Lifecycle
 }
 
-type Registrar func(r gin.IRouter, d Deps) error
-
 type Entry struct {
 	Name     string
-	Register Registrar
+	Register func(r gin.IRouter, d Deps) error
 }

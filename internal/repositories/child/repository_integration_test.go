@@ -16,17 +16,19 @@ func TestChildRepositoryListAndCreateAccess(t *testing.T) {
 		missing = "33333333-3333-3333-3333-333333333333"
 		family  = "44444444-4444-4444-4444-444444444444"
 		empty   = "55555555-5555-5555-5555-555555555555"
+		member  = "66666666-6666-6666-6666-666666666666"
 	)
 	db := pgtest.Open(t)
 	if err := db.Exec(`INSERT INTO users (id, name, email, password) VALUES
-		(?, 'Owner', 'owner@example.test', 'unused'), (?, 'Admin', 'admin@example.test', 'unused')`, owner, admin).Error; err != nil {
+		(?, 'Owner', 'owner@example.test', 'unused'), (?, 'Admin', 'admin@example.test', 'unused'),
+		(?, 'Member', 'member@example.test', 'unused')`, owner, admin, member).Error; err != nil {
 		t.Fatal(err)
 	}
 
 	if err := db.Exec("INSERT INTO families (id, name) VALUES (?, 'First'), (?, 'Empty')", family, empty).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Exec("INSERT INTO family_members (family_id, user_id, role) VALUES (?, ?, 'owner')", family, owner).Error; err != nil {
+	if err := db.Exec("INSERT INTO family_members (family_id, user_id, role) VALUES (?, ?, 'owner'), (?, ?, 'member')", family, owner, family, member).Error; err != nil {
 		t.Fatal(err)
 	}
 	repo := NewRepository(db)
@@ -35,6 +37,13 @@ func TestChildRepositoryListAndCreateAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	t.Run("family member sees the owner's child", func(t *testing.T) {
+		children, err := repo.ListChildren(t.Context(), domainchild.Actor{UserID: member}, family)
+		if err != nil || len(children) != 1 || children[0].ID != child.ID {
+			t.Fatalf("ListChildren = %+v, %v", children, err)
+		}
+	})
 
 	t.Run("non-member admin sees children when opted in", func(t *testing.T) {
 		actor := domainchild.Actor{UserID: admin, CanListAny: true}

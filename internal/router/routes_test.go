@@ -12,7 +12,7 @@ import (
 	"growth-tracker/internal/testutil/routertest"
 )
 
-func routeOwners(t *testing.T, d module.Deps, entries []module.Entry) (owners map[string]string, duplicates []string) {
+func routeOwners(t *testing.T, d module.Deps) (owners map[string]string, duplicates []string) {
 	t.Helper()
 	owners = map[string]string{}
 	add := func(owner string, routes map[string]bool) {
@@ -29,10 +29,7 @@ func routeOwners(t *testing.T, d module.Deps, entries []module.Entry) (owners ma
 	probes := gin.New()
 	registerHealth(probes, d)
 	add("health", routertest.RouteSet(probes))
-	settings := gin.New()
-	registerGrowthSettings(settings.Group("/api"), d.Config.App.Timezone)
-	add("settings", routertest.RouteSet(settings))
-	for _, m := range entries {
+	for _, m := range modules {
 		add(m.Name, routertest.RouteSet(routertest.Mount(t, m.Register, d)))
 	}
 	sort.Strings(duplicates)
@@ -59,7 +56,7 @@ func checkRouteTable(t *testing.T, media bool) {
 		d.Storage = routertest.FakeStorage{}
 	}
 	all := routertest.RouteSet(newEngine(t, d))
-	want, duplicates := routeOwners(t, d, modules(d))
+	want, duplicates := routeOwners(t, d)
 
 	for _, dup := range duplicates {
 		t.Errorf("route mounted twice: %s", dup)
@@ -71,22 +68,21 @@ func checkRouteTable(t *testing.T, media bool) {
 	}
 	for route := range all {
 		if _, ok := want[route]; !ok {
-			t.Errorf("engine route %s is not mounted by authkit, the probes, settings or any module in modules.go", route)
+			t.Errorf("engine route %s is not mounted by authkit, the probes or any module in modules.go", route)
 		}
 	}
 }
 
 func TestModulesAreAlphabeticalAndUnique(t *testing.T) {
-	entries := modules(routertest.NewDeps(t, nil))
-	if len(entries) == 0 {
+	if len(modules) == 0 {
 		t.Fatal("modules is empty")
 	}
-	for i, m := range entries {
+	for i, m := range modules {
 		if m.Name == "" || m.Register == nil {
 			t.Errorf("modules[%d] needs a Name and a Register", i)
 		}
-		if i > 0 && entries[i-1].Name >= m.Name {
-			t.Errorf("modules must be alphabetical and unique: %q follows %q", m.Name, entries[i-1].Name)
+		if i > 0 && modules[i-1].Name >= m.Name {
+			t.Errorf("modules must be alphabetical and unique: %q follows %q", m.Name, modules[i-1].Name)
 		}
 	}
 }
@@ -156,20 +152,22 @@ func TestEveryRouterDirectoryIsMounted(t *testing.T) {
 			dirs = append(dirs, e.Name())
 		}
 	}
-	for _, p := range orphanProblems(dirs, modules(routertest.NewDeps(t, nil))) {
+	for _, p := range orphanProblems(dirs, modules) {
 		t.Error(p)
 	}
 }
 
 func TestRouteOwnersDetectsADuplicateRoute(t *testing.T) {
 	d := routertest.NewDeps(t, nil)
+	saved := modules
+	t.Cleanup(func() { modules = saved })
 	dup := module.Entry{Name: "zzz-dup", Register: func(r gin.IRouter, _ module.Deps) error {
 		r.GET("/location/province", func(*gin.Context) {})
 		return nil
 	}}
-	entries := append(modules(d), dup)
+	modules = append(append([]module.Entry{}, saved...), dup)
 
-	if _, duplicates := routeOwners(t, d, entries); len(duplicates) != 1 {
+	if _, duplicates := routeOwners(t, d); len(duplicates) != 1 {
 		t.Fatalf("duplicates = %v, want exactly the one route mounted twice", duplicates)
 	}
 }

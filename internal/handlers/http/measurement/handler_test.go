@@ -122,6 +122,33 @@ func TestSaveMeasurementStatus(t *testing.T) {
 	}
 }
 
+func TestMeasurementServiceErrorStatuses(t *testing.T) {
+	const path = "/children/" + childID + "/measurements"
+	const measurementID = "22222222-2222-2222-2222-222222222222"
+	for _, tc := range []struct {
+		method, path, date string
+		err                error
+		status             int
+	}{
+		{http.MethodGet, path, "", domainmeasurement.ErrNotFound, http.StatusNotFound},
+		{http.MethodPost, path, "2024-08-02", domainmeasurement.ErrNotFound, http.StatusNotFound},
+		{http.MethodPut, path + "/" + measurementID, "2024-08-02", domainmeasurement.ErrNotFound, http.StatusNotFound},
+		{http.MethodPost, path, "2024-07-31", domainmeasurement.ErrInvalid, http.StatusBadRequest},
+	} {
+		h := New(&serviceDouble{err: tc.err})
+		engine := gin.New()
+		engine.GET("/children/:child_id/measurements", h.ListMeasurements)
+		engine.POST("/children/:child_id/measurements", h.SaveMeasurement)
+		engine.PUT("/children/:child_id/measurements/:measurement_id", h.SaveMeasurement)
+		body := strings.NewReader(`{"measured_on":"` + tc.date + `","weight_kg":3.15}`)
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(tc.method, tc.path, body))
+		if rec.Code != tc.status {
+			t.Errorf("%s %s with %v = %d, want %d: %s", tc.method, tc.path, tc.err, rec.Code, tc.status, rec.Body.String())
+		}
+	}
+}
+
 func TestMeasurementFailRedactsStorageErrors(t *testing.T) {
 	err := errors.New("private measurement value")
 	rec := httptest.NewRecorder()

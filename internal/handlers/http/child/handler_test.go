@@ -116,6 +116,26 @@ func TestListChildrenHidesNonMemberFamilyWithoutPermission(t *testing.T) {
 	}
 }
 
+func TestCreateChildStatus(t *testing.T) {
+	for _, tc := range []struct {
+		err    error
+		status int
+	}{
+		{nil, http.StatusCreated},
+		{domainchild.ErrNotFound, http.StatusNotFound},
+	} {
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		body := strings.NewReader(`{"name":"Rara","birth_date":"2024-08-01","sex":"F"}`)
+		ctx.Request = httptest.NewRequest(http.MethodPost, "/families/"+familyID+"/children", body)
+		ctx.Params = gin.Params{{Key: "family_id", Value: familyID}}
+		New(&serviceDouble{err: tc.err}).CreateChild(ctx)
+		if rec.Code != tc.status {
+			t.Errorf("CreateChild with %v = %d, want %d: %s", tc.err, rec.Code, tc.status, rec.Body.String())
+		}
+	}
+}
+
 func TestChildFailRedactsStorageErrors(t *testing.T) {
 	err := errors.New("private child record value")
 	rec := httptest.NewRecorder()
