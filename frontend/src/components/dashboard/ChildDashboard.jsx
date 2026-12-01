@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ageInMonths, formatAge, formatBirthDate, formatDate, todayIn } from "../../utils/dates";
 import { characterFor } from "../../utils/characters";
 import { growthNote, metrics } from "../../utils/measurements";
+import AnimalFace from "../common/AnimalFace";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
 import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
@@ -90,6 +91,7 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
             </time>
           </p> : data && <p className="muted">Belum ada pengukuran.</p>}
         </div>
+        <span className="character-portrait child-portrait" aria-hidden="true"><AnimalFace animal={character.animal} /></span>
         {data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}
       </div>
       {!data && (loadFailed ? <button type="button" onClick={() => {

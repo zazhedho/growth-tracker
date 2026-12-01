@@ -311,6 +311,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 .child-heading { display: grid; gap: .45rem; min-width: 0; }
 .child-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .75rem; font-weight: 750; }
 .child-header > button { flex-shrink: 0; padding-inline: 1.2rem; }
+.child-portrait { display: none; }
 .growth-note time { display: block; }
 .muted { color: var(--muted); }
 .sheet {
@@ -529,15 +530,22 @@ td button { padding-inline: .5rem; }
   .character-strip > li { flex: 0 0 12.9rem; scroll-snap-align: start; }
   .sidebar[data-compact="false"] .character-card { grid-template-columns: 3.5rem minmax(0, 1fr); }
   .sidebar[data-compact="false"] .character-card .chip { padding-inline: .35rem; white-space: nowrap; }
+  /* An empty catalog slot: the same height as a character card, so it reads as part of the collection. */
   .add-child {
-    flex: 0 0 6.5rem; flex-direction: column; gap: .25rem; margin: 0; min-height: 6.5rem; border-radius: 1.15rem;
-    padding-inline: .5rem; text-align: center; line-height: 1.15; scroll-snap-align: start;
+    flex: 0 0 8.5rem; flex-direction: column; justify-content: center; gap: .45rem; margin: 0; padding: .6rem;
+    border: 2px dashed #c7aadd; border-radius: 1.15rem; background: transparent; color: var(--sheet);
+    text-align: center; line-height: 1.15; scroll-snap-align: start;
   }
+  .add-child svg { width: 3.5rem; height: 3.5rem; padding: .95rem; border-radius: .85rem; background: #ffffff1f; }
   .account-logout { display: inline-block; }
   .account-profile { grid-template-columns: 1fr; }
   .account-profile > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .65rem; }
-  .child-header { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); }
-  .child-header > button { width: 100%; }
+  .child-header {
+    display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; align-items: start; gap: .9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .child-portrait { display: grid; width: 5.5rem; aspect-ratio: 1; border: 3px solid #fff; box-shadow: 0 6px 16px #2a2f5a1f; }
+  .child-header > button { grid-column: 1 / -1; width: 100%; }
   .workspace-content:has(.child-panel) { padding-bottom: calc(var(--bottom-tabs-clearance) + 1rem); }
   .record-form { padding-bottom: var(--bottom-tabs-clearance); }
   .record-form, .record-form :is(input, button, .actions) { scroll-margin-bottom: calc(var(--bottom-tabs-clearance) + .25rem); }
