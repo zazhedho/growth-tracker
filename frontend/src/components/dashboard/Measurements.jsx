@@ -57,7 +57,7 @@ export function MeasurementHistory({ records, onEdit }) {
             </tbody>
           </table>
         </section>
-        <ul className="history-cards" role="list">
+        <ul className="history-cards">
           {newestFirst.map((record) => (
             <li key={record.id}>
               <div className="history-card-header">

@@ -492,9 +492,8 @@ td button { padding-inline: .5rem; }
   .workspace[data-collapsed="true"] .character-portrait { border-radius: .6rem; }
 }
 @media (max-width: 48rem) {
-  .workspace { --bottom-tabs-clearance: calc(4.55rem + 3px + env(safe-area-inset-bottom)); }
+  .workspace { --bottom-tabs-clearance: calc(4.55rem + 3px + env(safe-area-inset-bottom)); align-content: start; }
   .workspace, .auth-panel { grid-template-columns: minmax(0, 1fr); }
-  .workspace { align-content: start; }
   .workspace-content { padding: 1rem 1rem calc(5.75rem + env(safe-area-inset-bottom)); }
   .sidebar {
     position: static;
