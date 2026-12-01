@@ -1,7 +1,11 @@
 import { useId, useState } from "react";
 import { defaultBand, milestoneBands } from "../../utils/milestones";
 
-const statuses = { seen: "Sudah terlihat", not_seen: "Belum terlihat", unobserved: "Belum diamati" };
+const statuses = {
+  seen: ["Sudah terlihat", "Terlihat"],
+  not_seen: ["Belum terlihat", "Belum"],
+  unobserved: ["Belum diamati", "Belum diamati"],
+};
 
 export default function Milestones({ milestones, age, onSave, onError }) {
   const bands = milestoneBands(milestones);
@@ -54,11 +58,12 @@ function MilestoneItem({ item, number, onSave, onError }) {
       <div className="milestone-details">
         <span id={labelId}>{item.label}</span>
         <div className="metric-tabs" role="radiogroup" aria-labelledby={labelId} aria-disabled={saving}>
-          {Object.entries(statuses).map(([value, label]) => (
+          {Object.entries(statuses).map(([value, [label, shortLabel]]) => (
             <label key={value}>
               <input type="radio" name={labelId} value={value} checked={item.status === value}
-                aria-disabled={saving} onChange={change} />
-              {label}
+                aria-label={label} aria-disabled={saving} onChange={change} />
+              <span className="desktop-copy" aria-hidden="true">{label}</span>
+              <span className="mobile-copy" aria-hidden="true">{shortLabel}</span>
             </label>
           ))}
         </div>
