@@ -20,6 +20,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   const [families, setFamilies] = useState(null);
   const [selectedFamily, setSelectedFamily] = useState(() => readPreference(window, "sessionStorage", familyKey));
   const [timezone, setTimezone] = useState(null);
+  const [sessionsEnabled, setSessionsEnabled] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [childLoad, setChildLoad] = useState(null);
@@ -34,6 +35,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
       .then(([entries, settings]) => {
         if (!active) return;
         setTimezone(settings.timezone);
+        setSessionsEnabled(Boolean(settings.sessions));
         setFamilies(entries);
         setLoadFailed(false);
       }).catch((error) => {
@@ -131,7 +133,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   }
 
   const workspace = {
-    api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, children, child, loadFailed,
+    api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
     childLoadFailed: childLoadForFamily?.failed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild,
   };
 
@@ -187,6 +189,6 @@ export function FamilyPage() {
 }
 
 export function AccountPage() {
-  const { api, changePassword, onError, notify, signOut, loggingOut } = useContext(WorkspaceContext);
-  return <AccountPanel {...{ api, changePassword, onError, notify, signOut, loggingOut }} />;
+  const { api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled } = useContext(WorkspaceContext);
+  return <AccountPanel {...{ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }} />;
 }

@@ -6,5 +6,6 @@ import (
 )
 
 func wire(d module.Deps) *httpsettings.Handler {
-	return httpsettings.New(d.Config.App.Timezone)
+	// authkit mounts the session routes only with Redis.
+	return httpsettings.New(d.Config.App.Timezone, d.Redis != nil)
 }

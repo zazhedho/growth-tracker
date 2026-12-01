@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
+import useConfirm from "../common/ConfirmDialog";
 
 const deviceDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
-export default function AccountPanel({ api, changePassword, onError, notify, signOut, loggingOut }) {
+export default function AccountPanel({ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }) {
   const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   useEffect(() => {
     let active = true;
@@ -24,6 +26,8 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   }, [api, onError]);
 
   useEffect(() => {
+    // Without Redis the backend has no session routes, so never call them.
+    if (!sessionsEnabled) return undefined;
     let active = true;
     api("/user/sessions").then((data) => {
       if (active) setSessions(data.sessions || []);
@@ -33,9 +37,18 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
       onError(error);
     });
     return () => { active = false; };
-  }, [api, attempt, onError]);
+  }, [api, attempt, onError, sessionsEnabled]);
 
   async function removeSessions(id) {
+    if (!await confirm(id ? {
+      title: "Akhiri sesi perangkat ini?",
+      message: "Perangkat tersebut akan keluar dan perlu masuk lagi.",
+      confirmLabel: "Ya, akhiri sesi",
+    } : {
+      title: "Keluar dari perangkat lain?",
+      message: "Semua perangkat lain akan keluar. Perangkat yang sedang kamu pakai tetap masuk.",
+      confirmLabel: "Ya, keluarkan",
+    })) return;
     notify(null);
     setRevoking(true);
     try {
@@ -52,6 +65,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
 
   return (
     <article className="child-panel" aria-labelledby="account-title">
+      {confirmDialog}
       <div className="account-heading section-header">
         <h1 id="account-title">Akun</h1>
         <button className="secondary account-logout" type="button" disabled={loggingOut} onClick={signOut}>
@@ -84,7 +98,11 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
             autoComplete="new-password" minLength={8} maxLength={64} />
         </ActionForm>
       </section>
-      <section className="sheet" aria-labelledby="sessions-title" aria-busy={revoking}>
+      {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">
+        <h2 id="sessions-title">Perangkat aktif</h2>
+        <p className="muted">Daftar perangkat belum tersedia di server ini.</p>
+      </section>}
+      {sessionsEnabled && <section className="sheet" aria-labelledby="sessions-title" aria-busy={revoking}>
         <div className="section-header">
           <h2 id="sessions-title">Perangkat aktif</h2>
           {sessions?.some((session) => !session.is_current_session) &&
@@ -113,7 +131,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
             </li>
           ))}
         </ul>}
-      </section>
+      </section>}
     </article>
   );
 }
