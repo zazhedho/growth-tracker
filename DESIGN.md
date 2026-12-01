@@ -1,5 +1,5 @@
 ---
-name: Catatan Tumbuh
+name: zegrow
 description: A shared growth keepsake where each child is a beloved character in the family's own catalog.
 colors:
   paper: "#fff6e8"
@@ -191,7 +191,7 @@ components:
     height: "2.65rem"
 ---
 
-# Design System: Catatan Tumbuh
+# Design System: zegrow
 
 ## Overview
 
@@ -324,7 +324,7 @@ Soft, chunky and confident.
 - **Error:** a wine border (`aria-invalid`) with a wine message at weight 750 beside the field.
 
 ### Navigation
-- **Sidebar:** the ink shell holds the pink-sparkle brand, family selector, character cards, add-child action, and primary navigation. Keluar sits at the bottom.
+- **Sidebar:** the ink shell holds the chick-mark brand, family selector, character cards, add-child action, and primary navigation. Keluar sits at the bottom.
 - **Nav item:** Catatan, Keluarga and Akun use rounded 1.75px outline icons and 44px minimum targets. The current route has a lilac fill, ink text, white keyline and `aria-current="page"`.
 - **Rail:** the 5.75rem ink rail keeps the brand mark, child faces, add-child action, navigation and Keluar. Icon-only controls keep an accessible name.
 - **Rail tooltip:** show the control name on hover and keyboard focus. Place it outside the rail in an ink bubble with cream text, a 1px white keyline, and a 0.35rem radius.

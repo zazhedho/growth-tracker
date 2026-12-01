@@ -5,7 +5,7 @@ const display = Baloo_2({ subsets: ["latin"], variable: "--font-display" });
 const body = Nunito({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata = {
-  title: "Catatan Tumbuh",
+  title: "zegrow",
   description: "Catat pengukuran dan perkembangan anak bersama keluarga.",
 };
 

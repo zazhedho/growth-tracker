@@ -1,6 +1,6 @@
 # growth-tracker
 
-Catatan Tumbuh dashboard and Go service (Gin, GORM, PostgreSQL), built from the starter-kit template on `github.com/zazhedho/{authkit,gokit,logus}`. The family, child, measurement, milestone and settings features each have their own module.
+zegrow dashboard and Go service (Gin, GORM, PostgreSQL), built from the starter-kit template on `github.com/zazhedho/{authkit,gokit,logus}`. The family, child, measurement, milestone and settings features each have their own module.
 
 ## Working rules (owner decisions)
 - **Never read `.env` files.** Use fake values in throwaway shells or containers. Run anything that loads config from a `git archive` copy, which has no `.env`.

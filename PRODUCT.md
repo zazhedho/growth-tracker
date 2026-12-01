@@ -12,7 +12,7 @@ Parents who follow one or more children's growth and development together. They 
 
 ## Product Purpose
 
-Catatan Tumbuh lets parents record and follow a child's growth (weight, length or height, head circumference) and developmental milestones in one shared place. Success means parents keep these records over time and come back to them as a warm record of the child's journey. The product is not only a medical log.
+zegrow lets parents record and follow a child's growth (weight, length or height, head circumference) and developmental milestones in one shared place. Success means parents keep these records over time and come back to them as a warm record of the child's journey. The product is not only a medical log.
 
 ## Positioning
 
@@ -33,7 +33,7 @@ The feeling it aims for is a growth keepsake ("kenangan tumbuh"): the journey of
 
 ## Brand Commitments
 
-The name is "Catatan Tumbuh". There is no logo or established visual identity yet, so the visual identity is open.
+The name is "zegrow", always written in lowercase (owner decision). The mark is a round yellow chick face: alone in the brand lockup, and on an ink rounded square as the favicon (`frontend/src/app/icon.svg`). The visual system lives in `DESIGN.md`.
 
 ## Evidence on Hand
 

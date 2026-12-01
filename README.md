@@ -1,6 +1,6 @@
 # Growth Tracker
 
-Catatan Tumbuh helps parents record and follow their child’s growth and development. Two parents can have separate accounts and work with the same family records. The Next.js dashboard runs at `http://localhost:3000` and uses the Go API on port 8080.
+zegrow helps parents record and follow their child’s growth and development. Two parents can have separate accounts and work with the same family records. The Next.js dashboard runs at `http://localhost:3000` and uses the Go API on port 8080.
 
 The backend runs as one Go application. The product modules are
 [family](docs/modules/family.md) for families, memberships and invitations,

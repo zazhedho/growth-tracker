@@ -5,7 +5,7 @@ primary_target: "frontend/src"
 related_targets: []
 ---
 
-# Surface: Catatan Tumbuh dashboard and account screens
+# Surface: zegrow dashboard and account screens
 
 **Scope:** `frontend/src`. Covers login, register, forgot and reset password, Google sign-in, profile and security, the family sidebar, the child dashboard (growth chart and measurement history), and milestones.
 
