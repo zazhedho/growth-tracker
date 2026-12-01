@@ -103,8 +103,7 @@ button:disabled { cursor: wait; background: var(--lilac); color: var(--muted); }
   padding: .55rem max(5vw, calc((100vw - 73rem) / 2));
 }
 .brand { display: inline-flex; align-items: center; gap: .35em; min-height: 2.75rem; color: inherit; font-size: 1.8rem; text-decoration: none; }
-.brand svg { width: .8em; height: .8em; flex: none; color: var(--ribbon-tone); }
-.sidebar .brand svg { color: var(--pink); }
+.brand svg { width: 1em; height: 1em; flex: none; }
 .public-main { padding: clamp(1rem, 5vw, 4rem) clamp(1rem, 4vw, 2.5rem); }
 .auth-panel {
   max-width: 61rem;
@@ -523,3 +522,7 @@ td button { padding-inline: .5rem; }
 @media (max-width: 25rem) {
   .record-form .form-fields { grid-template-columns: minmax(0, 1fr); }
 }
+.confirm-dialog { max-width: min(28rem, calc(100vw - 2rem)); }
+.confirm-dialog p { margin-bottom: 1.25rem; }
+.confirm-dialog .actions { justify-content: end; gap: .6rem; }
+@media (max-width: 30rem) { .confirm-dialog .actions { flex-direction: column-reverse; align-items: stretch; } }
