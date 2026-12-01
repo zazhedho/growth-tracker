@@ -2,7 +2,6 @@ package router
 
 import (
 	"fmt"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/zazhedho/authkit"
@@ -32,10 +31,6 @@ func validate(d module.Deps) error {
 }
 
 func New(d module.Deps) (*gin.Engine, error) {
-	return newRouter(d, modules)
-}
-
-func newRouter(d module.Deps, moduleEntries func(module.Deps) []module.Entry) (*gin.Engine, error) {
 	if err := validate(d); err != nil {
 		return nil, err
 	}
@@ -56,23 +51,14 @@ func newRouter(d module.Deps, moduleEntries func(module.Deps) []module.Entry) (*
 	registerHealth(engine, d)
 
 	api := engine.Group("/api")
-	registerGrowthSettings(api, d.Config.App.Timezone)
 	if err := d.Kit.Mount(api); err != nil {
 		return nil, fmt.Errorf("mount authkit routes: %w", err)
 	}
-	for _, m := range moduleEntries(d) {
+	for _, m := range modules {
 		if err := m.Register(api, d); err != nil {
 			return nil, fmt.Errorf("register %s routes: %w", m.Name, err)
 		}
 	}
 
 	return engine, nil
-}
-
-func registerGrowthSettings(r gin.IRouter, timezone string) {
-	r.GET("/growth/settings", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gokit.Response(http.StatusOK, "OK", gokit.RequestID(c), gin.H{
-			"timezone": timezone,
-		}))
-	})
 }

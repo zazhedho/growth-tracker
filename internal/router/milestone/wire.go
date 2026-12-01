@@ -7,7 +7,7 @@ import (
 	servicemilestone "growth-tracker/internal/services/milestone"
 )
 
-func wire(d module.Deps, children servicemilestone.ChildFinder) *httpmilestone.Handler {
+func wire(d module.Deps) *httpmilestone.Handler {
 	repo := repositorymilestone.NewRepository(d.DB)
-	return httpmilestone.New(servicemilestone.NewService(repo, children))
+	return httpmilestone.New(servicemilestone.NewService(repo, repo))
 }

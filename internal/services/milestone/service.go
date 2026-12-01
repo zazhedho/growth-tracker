@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	domainmilestone "growth-tracker/internal/domain/milestone"
-	domainshared "growth-tracker/internal/domain/shared"
 	dtomilestone "growth-tracker/internal/dto/milestone"
 )
 
@@ -39,11 +38,11 @@ var milestones = []dtomilestone.Milestone{
 	{ID: "use-meaningful-words", AgeFrom: 18, AgeUntil: 24, Label: "Memakai tiga sampai enam kata dengan makna yang jelas"},
 }
 
-func (s *Service) ListMilestones(ctx context.Context, userID, childID string) ([]dtomilestone.Milestone, error) {
-	if _, err := s.children.FindChild(ctx, userID, childID); err != nil {
+func (s *Service) ListMilestones(ctx context.Context, actor domainmilestone.Actor, childID string) ([]dtomilestone.Milestone, error) {
+	if _, err := s.children.FindChild(ctx, actor, childID); err != nil {
 		return nil, err
 	}
-	observations, err := s.repo.ListObservations(ctx, userID, childID)
+	observations, err := s.repo.ListObservations(ctx, actor, childID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,14 +62,17 @@ func (s *Service) ListMilestones(ctx context.Context, userID, childID string) ([
 
 func (s *Service) SaveMilestone(ctx context.Context, userID, childID, milestoneID string, input dtomilestone.ObservationInput) error {
 	if !slices.ContainsFunc(milestones, func(item dtomilestone.Milestone) bool { return item.ID == milestoneID }) {
-		return domainshared.ErrNotFound
+		return domainmilestone.ErrNotFound
 	}
 	switch input.Status {
 	case "seen", "not_seen", "unobserved":
-		return s.repo.SaveObservation(ctx, domainmilestone.Observation{
-			ChildID: childID, MilestoneID: milestoneID, Status: input.Status, CreatedBy: userID, UpdatedBy: userID,
-		})
 	default:
-		return domainshared.ErrInvalid
+		return domainmilestone.ErrInvalid
 	}
+	if _, err := s.children.FindChild(ctx, domainmilestone.Actor{UserID: userID}, childID); err != nil {
+		return err
+	}
+	return s.repo.SaveObservation(ctx, domainmilestone.Observation{
+		ChildID: childID, MilestoneID: milestoneID, Status: input.Status, CreatedBy: userID, UpdatedBy: userID,
+	})
 }

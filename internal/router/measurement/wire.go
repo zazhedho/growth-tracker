@@ -7,7 +7,7 @@ import (
 	servicemeasurement "growth-tracker/internal/services/measurement"
 )
 
-func wire(d module.Deps, children servicemeasurement.ChildFinder) *httpmeasurement.Handler {
+func wire(d module.Deps) *httpmeasurement.Handler {
 	repo := repositorymeasurement.NewRepository(d.DB)
-	return httpmeasurement.New(servicemeasurement.NewService(repo, children))
+	return httpmeasurement.New(servicemeasurement.NewService(repo, repo))
 }

@@ -8,10 +8,10 @@ import (
 )
 
 type Repository interface {
-	ListMeasurements(context.Context, string, string) ([]domainmeasurement.Measurement, error)
-	SaveMeasurement(context.Context, domainmeasurement.Measurement) (domainmeasurement.Measurement, error)
+	ListMeasurements(ctx context.Context, actor domainmeasurement.Actor, childID string) ([]domainmeasurement.Measurement, error)
+	SaveMeasurement(ctx context.Context, measurement domainmeasurement.Measurement) (domainmeasurement.Measurement, error)
 }
 
 type ChildFinder interface {
-	FindChild(context.Context, string, string) (domainchild.Child, error)
+	FindChild(ctx context.Context, actor domainmeasurement.Actor, childID string) (domainchild.Child, error)
 }

@@ -2316,6 +2316,39 @@
           "response": []
         },
         {
+          "name": "List families (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families?scope=all&page=1&limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Requires family:list_any to list all families. Returns a paginated response. Without the permission, returns the caller's membership list as an array."
+          },
+          "response": []
+        },
+        {
           "name": "Create family",
           "request": {
             "method": "POST",
@@ -2421,6 +2454,33 @@
           "response": []
         },
         {
+          "name": "List children (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}/children?scope=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}",
+                "children"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "Requires child:list_any to list profiles for the requested family regardless of membership. Returns an array."
+          },
+          "response": []
+        },
+        {
           "name": "Create child",
           "request": {
             "method": "POST",
@@ -2471,6 +2531,33 @@
                 "measurements"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "List measurements (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/measurements?scope=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "measurements"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "Requires measurement:list_any to list measurements for the requested child regardless of family membership. Returns an array."
           },
           "response": []
         },
@@ -2560,6 +2647,33 @@
                 "milestones"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "List milestones (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/milestones?scope=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "milestones"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "Requires milestone:list_any to list milestones for the requested child regardless of family membership. Returns an array."
           },
           "response": []
         },

@@ -8,16 +8,15 @@ import (
 	routermedia "growth-tracker/internal/router/media"
 	routermilestone "growth-tracker/internal/router/milestone"
 	"growth-tracker/internal/router/module"
+	routersettings "growth-tracker/internal/router/settings"
 )
 
-func modules(d module.Deps) []module.Entry {
-	children := routerchild.Wire(d)
-	return []module.Entry{
-		{Name: "child", Register: routerchild.Bind(children)},
-		{Name: "family", Register: routerfamily.Register},
-		{Name: "location", Register: routerlocation.Register},
-		{Name: "measurement", Register: routermeasurement.Bind(children)},
-		{Name: "media", Register: routermedia.Register},
-		{Name: "milestone", Register: routermilestone.Bind(children)},
-	}
+var modules = []module.Entry{
+	{Name: "child", Register: routerchild.Register},
+	{Name: "family", Register: routerfamily.Register},
+	{Name: "location", Register: routerlocation.Register},
+	{Name: "measurement", Register: routermeasurement.Register},
+	{Name: "media", Register: routermedia.Register},
+	{Name: "milestone", Register: routermilestone.Register},
+	{Name: "settings", Register: routersettings.Register},
 }

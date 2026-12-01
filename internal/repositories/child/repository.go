@@ -17,11 +17,17 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) ListChildren(ctx context.Context, userID, familyID string) ([]domainchild.Child, error) {
-	var member struct{ FamilyID string }
+func (r *Repository) ListChildren(ctx context.Context, actor domainchild.Actor, familyID string) ([]domainchild.Child, error) {
+	var family struct{ ID string }
 	db := r.db.WithContext(ctx)
-	if err := db.Table("family_members").Select("family_id").Where("family_id = ? AND user_id = ?", familyID, userID).Take(&member).Error; err != nil {
-		return nil, repositoryshared.NotFound(err)
+	var access *gorm.DB
+	if actor.CanListAny {
+		access = db.Table("families").Select("id").Where("id = ?", familyID)
+	} else {
+		access = db.Table("family_members").Select("family_id AS id").Where("family_id = ? AND user_id = ?", familyID, actor.UserID)
+	}
+	if err := access.Take(&family).Error; err != nil {
+		return nil, repositoryshared.NotFound(err, domainchild.ErrNotFound)
 	}
 	var children []domainchild.Child
 	err := db.Where("family_id = ?", familyID).Order("name, id").Find(&children).Error
@@ -33,12 +39,5 @@ func (r *Repository) CreateChild(ctx context.Context, userID string, child domai
 		INSERT INTO children (family_id, name, birth_date, sex)
 		SELECT family_id, ?, ?, ? FROM family_members WHERE family_id = ? AND user_id = ?
 		RETURNING *`, child.Name, child.BirthDate, child.Sex, child.FamilyID, userID).Scan(&child)
-	return child, repositoryshared.Changed(result)
-}
-
-func (r *Repository) FindChild(ctx context.Context, userID, childID string) (domainchild.Child, error) {
-	var child domainchild.Child
-	err := r.db.WithContext(ctx).
-		Where("id = ? AND "+repositoryshared.ChildMembership, childID, childID, userID).Take(&child).Error
-	return child, repositoryshared.NotFound(err)
+	return child, repositoryshared.Changed(result, domainchild.ErrNotFound)
 }

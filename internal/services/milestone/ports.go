@@ -8,10 +8,10 @@ import (
 )
 
 type Repository interface {
-	ListObservations(context.Context, string, string) ([]domainmilestone.Observation, error)
-	SaveObservation(context.Context, domainmilestone.Observation) error
+	ListObservations(ctx context.Context, actor domainmilestone.Actor, childID string) ([]domainmilestone.Observation, error)
+	SaveObservation(ctx context.Context, observation domainmilestone.Observation) error
 }
 
 type ChildFinder interface {
-	FindChild(context.Context, string, string) (domainchild.Child, error)
+	FindChild(ctx context.Context, actor domainmilestone.Actor, childID string) (domainchild.Child, error)
 }

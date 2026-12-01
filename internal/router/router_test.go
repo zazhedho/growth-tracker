@@ -275,10 +275,12 @@ func TestSessionRoutesAbsentWithoutRedis(t *testing.T) {
 }
 
 func TestNewNamesTheModuleThatFailsToRegister(t *testing.T) {
+	saved := modules
+	t.Cleanup(func() { modules = saved })
 	boom := errors.New("boom")
-	engine, err := newRouter(routertest.NewDeps(t, nil), func(module.Deps) []module.Entry {
-		return []module.Entry{{Name: "broken", Register: func(gin.IRouter, module.Deps) error { return boom }}}
-	})
+	modules = []module.Entry{{Name: "broken", Register: func(gin.IRouter, module.Deps) error { return boom }}}
+
+	engine, err := New(routertest.NewDeps(t, nil))
 	if engine != nil || !errors.Is(err, boom) || !strings.Contains(err.Error(), "register broken routes") {
 		t.Fatalf("New = %v, %v; want no engine and an error naming the module", engine, err)
 	}

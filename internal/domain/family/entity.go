@@ -10,3 +10,8 @@ type Family struct {
 	Role      string    `json:"role" gorm:"->;-:migration"`
 	CreatedAt time.Time `json:"-"`
 }
+
+type Actor struct {
+	UserID     string
+	CanListAny bool
+}

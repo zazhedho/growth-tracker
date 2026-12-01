@@ -5,10 +5,12 @@ import (
 	"errors"
 	"time"
 
+	"github.com/zazhedho/gokit"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	domainfamily "growth-tracker/internal/domain/family"
+	dtofamily "growth-tracker/internal/dto/family"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -33,13 +35,33 @@ type invitation struct {
 	AcceptedAt *time.Time
 }
 
-func (r *Repository) ListFamilies(ctx context.Context, userID string) ([]domainfamily.Family, error) {
+func (r *Repository) ListFamilies(ctx context.Context, actor domainfamily.Actor, req dtofamily.ListRequest) (dtofamily.ListResult, error) {
+	if actor.CanListAny {
+		return r.listAll(ctx, actor.UserID, req)
+	}
+
 	families := []domainfamily.Family{}
 	err := r.db.WithContext(ctx).Table("families").
 		Select("families.*, family_members.role").
 		Joins("JOIN family_members ON family_members.family_id = families.id").
-		Where("family_members.user_id = ?", userID).Order("families.created_at, families.id").Find(&families).Error
-	return families, err
+		Where("family_members.user_id = ?", actor.UserID).Order("families.created_at, families.id").Find(&families).Error
+	return dtofamily.ListResult{Items: families}, err
+}
+
+func (r *Repository) listAll(ctx context.Context, userID string, req dtofamily.ListRequest) (dtofamily.ListResult, error) {
+	params := gokit.BaseParams{Page: req.Page, Limit: req.Limit}
+	opts := gokit.QueryOptions{
+		DefaultOrders: []string{"created_at asc", "id asc"},
+		BaseQuery: func(db *gorm.DB) *gorm.DB {
+			return db.Select("families.*, COALESCE(family_members.role, '') AS role").
+				Joins("LEFT JOIN family_members ON family_members.family_id = families.id AND family_members.user_id = ?", userID)
+		},
+	}
+	items, total, err := gokit.NewRepository[domainfamily.Family](r.db).GetAll(ctx, params, opts)
+	if err != nil {
+		return dtofamily.ListResult{}, err
+	}
+	return dtofamily.ListResult{Items: items, Total: total, Limit: opts.PageSize(params)}, nil
 }
 
 func (r *Repository) CreateFamily(ctx context.Context, userID, name string) (domainfamily.Family, error) {
@@ -58,7 +80,7 @@ func (r *Repository) CreateInvitation(ctx context.Context, userID, familyID, tok
 		INSERT INTO family_invitations (token_hash, family_id, expires_at)
 		SELECT ?, family_id, ? FROM family_members
 		WHERE family_id = ? AND user_id = ? AND role = 'owner'`, tokenHash, expires, familyID, userID)
-	return repositoryshared.Changed(result)
+	return repositoryshared.Changed(result, domainfamily.ErrNotFound)
 }
 
 func (r *Repository) AcceptInvitation(ctx context.Context, userID, tokenHash string) (string, error) {

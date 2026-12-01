@@ -4,8 +4,6 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
-
-	domainshared "growth-tracker/internal/domain/shared"
 )
 
 // ChildMembership binds the child ID first and the authenticated user ID second.
@@ -15,16 +13,16 @@ const ChildMembership = `EXISTS (
 	WHERE children.id = ? AND family_members.user_id = ?
 )`
 
-func NotFound(err error) error {
+func NotFound(err, notFound error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return domainshared.ErrNotFound
+		return notFound
 	}
 	return err
 }
 
-func Changed(result *gorm.DB) error {
+func Changed(result *gorm.DB, notFound error) error {
 	if result.Error == nil && result.RowsAffected == 0 {
-		return domainshared.ErrNotFound
+		return notFound
 	}
 	return result.Error
 }

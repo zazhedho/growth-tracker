@@ -11,3 +11,8 @@ type Child struct {
 	BirthDate time.Time `json:"birth_date"`
 	Sex       string    `json:"sex"`
 }
+
+type Actor struct {
+	UserID     string
+	CanListAny bool
+}

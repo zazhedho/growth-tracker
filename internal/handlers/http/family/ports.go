@@ -8,8 +8,8 @@ import (
 )
 
 type Service interface {
-	ListFamilies(context.Context, string) ([]domainfamily.Family, error)
-	CreateFamily(context.Context, string, dtofamily.CreateInput) (domainfamily.Family, error)
-	CreateInvitation(context.Context, string, string) (dtofamily.Invitation, error)
-	AcceptInvitation(context.Context, string, dtofamily.InvitationInput) (dtofamily.Acceptance, error)
+	ListFamilies(ctx context.Context, actor domainfamily.Actor, req dtofamily.ListRequest) (dtofamily.ListResult, error)
+	CreateFamily(ctx context.Context, userID string, input dtofamily.CreateInput) (domainfamily.Family, error)
+	CreateInvitation(ctx context.Context, userID, familyID string) (dtofamily.Invitation, error)
+	AcceptInvitation(ctx context.Context, userID string, input dtofamily.InvitationInput) (dtofamily.Acceptance, error)
 }

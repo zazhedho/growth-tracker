@@ -2,7 +2,20 @@ package family
 
 import (
 	"time"
+
+	domainfamily "growth-tracker/internal/domain/family"
 )
+
+type ListRequest struct {
+	Page  int
+	Limit int
+}
+
+type ListResult struct {
+	Items []domainfamily.Family
+	Total int64
+	Limit int
+}
 
 type CreateInput struct {
 	Name string `json:"name" binding:"required,max=80"`
