@@ -45,9 +45,7 @@ func TestMilestoneRepositoryReadAllDoesNotAllowWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, err := repo.ListObservations(ctx, admin, childID)
-	if err != nil || len(items) != 1 || items[0].MilestoneID != milestoneID || items[0].Status != "seen" {
-		t.Fatalf("ListObservations with CanListAny = %+v, %v", items, err)
-	}
+	assertSeenObservation(t, "with CanListAny", items, err, milestoneID)
 	list, err := svc.ListMilestones(ctx, admin, childID)
 	if err != nil || len(list) != 18 || list[0].ID != milestoneID || list[0].Status != "seen" {
 		t.Fatalf("ListMilestones with CanListAny = %+v, %v", list, err)
@@ -73,9 +71,7 @@ func TestMilestoneRepositoryReadAllDoesNotAllowWrites(t *testing.T) {
 		}
 	}
 	items, err = repo.ListObservations(ctx, admin, childID)
-	if err != nil || len(items) != 1 || items[0].MilestoneID != milestoneID || items[0].Status != "seen" {
-		t.Fatalf("ListObservations after denied saves = %+v, %v", items, err)
-	}
+	assertSeenObservation(t, "after denied saves", items, err, milestoneID)
 
 	input.Status = "seen"
 	if err := svc.SaveMilestone(ctx, memberID, sharedChildID, milestoneID, input); err != nil {
@@ -84,5 +80,12 @@ func TestMilestoneRepositoryReadAllDoesNotAllowWrites(t *testing.T) {
 	list, err = svc.ListMilestones(ctx, domainmilestone.Actor{UserID: ownerID}, sharedChildID)
 	if err != nil || len(list) == 0 || list[0].ID != milestoneID || list[0].Status != "seen" {
 		t.Fatalf("owner's list after member saves = %+v, %v", list, err)
+	}
+}
+
+func assertSeenObservation(t *testing.T, when string, items []domainmilestone.Observation, err error, milestoneID string) {
+	t.Helper()
+	if err != nil || len(items) != 1 || items[0].MilestoneID != milestoneID || items[0].Status != "seen" {
+		t.Fatalf("ListObservations %s = %+v, %v", when, items, err)
 	}
 }

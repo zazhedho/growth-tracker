@@ -7,7 +7,7 @@ import (
 )
 
 func TestWireBuildsMilestoneHandler(t *testing.T) {
-	if handler := wire(routertest.NewDeps(t, nil)); handler == nil {
+	if wire(routertest.NewDeps(t, nil)) == nil {
 		t.Fatal("wire returned no milestone handler")
 	}
 }

@@ -126,14 +126,19 @@ func TestSaveMilestoneStatus(t *testing.T) {
 			if tc.status == http.StatusNoContent && rec.Body.Len() != 0 {
 				t.Fatalf("unexpected response body: %s", rec.Body.String())
 			}
-			if tc.input == "unknown" {
-				if svc.userID != "" {
-					t.Fatalf("unexpected service call for user %q", svc.userID)
-				}
-			} else if svc.userID != scope.UserID || svc.childID != childID || svc.milestoneID != milestoneID || svc.input.Status != tc.input {
-				t.Fatalf("service got %q, %q, %q, %+v", svc.userID, svc.childID, svc.milestoneID, svc.input)
-			}
+			assertSaveMilestoneCall(t, svc, scope.UserID, milestoneID, tc.input)
 		})
+	}
+}
+
+func assertSaveMilestoneCall(t *testing.T, svc *serviceDouble, userID, milestoneID, status string) {
+	t.Helper()
+	if status == "unknown" {
+		if svc.userID != "" {
+			t.Fatalf("unexpected service call for user %q", svc.userID)
+		}
+	} else if svc.userID != userID || svc.childID != childID || svc.milestoneID != milestoneID || svc.input.Status != status {
+		t.Fatalf("service got %q, %q, %q, %+v", svc.userID, svc.childID, svc.milestoneID, svc.input)
 	}
 }
 

@@ -71,9 +71,7 @@ func TestListChildrenScopesKeepArray(t *testing.T) {
 				t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
 			}
 			wantActor := domainchild.Actor{UserID: "account", CanListAny: tc.wantAll}
-			if svc.actor != wantActor || svc.familyID != familyID {
-				t.Fatalf("service got %+v, %q", svc.actor, svc.familyID)
-			}
+			assertListChildrenCall(t, svc, wantActor)
 			if response.CurrentPage != nil || response.Limit != nil || response.Total != nil ||
 				len(response.Data) != 1 || response.Data[0].ID != "child" {
 				t.Fatalf("unexpected response: %s", rec.Body.String())
@@ -114,7 +112,12 @@ func TestListChildrenHidesNonMemberFamilyWithoutPermission(t *testing.T) {
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "data tidak ditemukan") {
 		t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
 	}
-	if svc.actor != (domainchild.Actor{UserID: scope.UserID}) || svc.familyID != familyID {
+	assertListChildrenCall(t, svc, domainchild.Actor{UserID: scope.UserID})
+}
+
+func assertListChildrenCall(t *testing.T, svc *serviceDouble, wantActor domainchild.Actor) {
+	t.Helper()
+	if svc.actor != wantActor || svc.familyID != familyID {
 		t.Fatalf("service got %+v, %q", svc.actor, svc.familyID)
 	}
 }
