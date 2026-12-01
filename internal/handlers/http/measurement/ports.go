@@ -8,6 +8,6 @@ import (
 )
 
 type Service interface {
-	ListMeasurements(context.Context, string, string) ([]domainmeasurement.Measurement, error)
-	SaveMeasurement(context.Context, string, string, string, dtomeasurement.SaveInput) (domainmeasurement.Measurement, error)
+	ListMeasurements(ctx context.Context, actor domainmeasurement.Actor, childID string) ([]domainmeasurement.Measurement, error)
+	SaveMeasurement(ctx context.Context, userID, childID, measurementID string, input dtomeasurement.SaveInput) (domainmeasurement.Measurement, error)
 }

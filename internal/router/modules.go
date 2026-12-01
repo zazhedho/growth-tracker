@@ -22,7 +22,7 @@ func modules(d module.Deps) []module.Entry {
 		{Name: "child", Register: routerchild.Register},
 		{Name: "family", Register: routerfamily.Register},
 		{Name: "location", Register: routerlocation.Register},
-		{Name: "measurement", Register: routermeasurement.Bind(children)},
+		{Name: "measurement", Register: routermeasurement.Register},
 		{Name: "media", Register: routermedia.Register},
 		{Name: "milestone", Register: routermilestone.Bind(children)},
 	}

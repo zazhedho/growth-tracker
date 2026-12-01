@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/gorm"
 
+	domainchild "growth-tracker/internal/domain/child"
 	domainmeasurement "growth-tracker/internal/domain/measurement"
-	domainshared "growth-tracker/internal/domain/shared"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -18,11 +18,23 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) ListMeasurements(ctx context.Context, userID, childID string) ([]domainmeasurement.Measurement, error) {
+func (r *Repository) FindChild(ctx context.Context, actor domainmeasurement.Actor, childID string) (domainchild.Child, error) {
+	var child domainchild.Child
+	query := r.db.WithContext(ctx).Where("id = ?", childID)
+	if !actor.CanListAny {
+		query = query.Where(repositoryshared.ChildMembership, childID, actor.UserID)
+	}
+	err := query.Take(&child).Error
+	return child, repositoryshared.NotFound(err, domainmeasurement.ErrNotFound)
+}
+
+func (r *Repository) ListMeasurements(ctx context.Context, actor domainmeasurement.Actor, childID string) ([]domainmeasurement.Measurement, error) {
 	var items []domainmeasurement.Measurement
-	err := r.db.WithContext(ctx).Table("growth_measurements").
-		Where("child_id = ? AND "+repositoryshared.ChildMembership, childID, childID, userID).
-		Order("measured_on, id").Find(&items).Error
+	query := r.db.WithContext(ctx).Table("growth_measurements").Where("child_id = ?", childID)
+	if !actor.CanListAny {
+		query = query.Where(repositoryshared.ChildMembership, childID, actor.UserID)
+	}
+	err := query.Order("measured_on, id").Find(&items).Error
 	return items, err
 }
 
@@ -43,5 +55,5 @@ func (r *Repository) SaveMeasurement(ctx context.Context, measurement domainmeas
 			measurement.ID, measurement.ChildID, measurement.ChildID, measurement.UpdatedBy)
 	}
 	result := db.Scan(&measurement)
-	return measurement, repositoryshared.Changed(result, domainshared.ErrNotFound)
+	return measurement, repositoryshared.Changed(result, domainmeasurement.ErrNotFound)
 }

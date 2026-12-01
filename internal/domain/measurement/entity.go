@@ -14,3 +14,8 @@ type Measurement struct {
 	CreatedBy  string    `json:"created_by"`
 	UpdatedBy  string    `json:"updated_by"`
 }
+
+type Actor struct {
+	UserID     string
+	CanListAny bool
+}
