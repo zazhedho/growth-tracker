@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import ActionForm from "../common/ActionForm";
+import Field from "../common/Field";
+
+const deviceDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
+
+export default function AccountPanel({ api, changePassword, onError, notify }) {
+  const [sessions, setSessions] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api("/user/sessions").then((data) => {
+      if (active) setSessions(data.sessions || []);
+    }).catch((error) => {
+      if (!active || error.name === "AbortError") return;
+      setFailed(true);
+      onError(error);
+    });
+    return () => { active = false; };
+  }, [api, attempt, onError]);
+
+  async function removeSessions(id) {
+    notify(null);
+    setRevoking(true);
+    try {
+      if (id) await api("/user/session/" + encodeURIComponent(id), "DELETE");
+      else await api("/user/sessions/revoke-others", "POST");
+      setSessions((current) => current.filter((session) => id ? session.session_id !== id : session.is_current_session));
+      notify(id ? "Sesi perangkat diakhiri." : "Sesi di perangkat lain diakhiri.");
+    } catch (error) {
+      onError(error);
+    } finally {
+      setRevoking(false);
+    }
+  }
+
+  return (
+    <article className="child-panel" aria-labelledby="account-title">
+      <h1 id="account-title">Profil &amp; keamanan</h1>
+      <section className="sheet account-sheet" aria-labelledby="password-title">
+        <h2 id="password-title">Ubah kata sandi</h2>
+        <ActionForm action={async (data) => {
+          notify(null);
+          await changePassword(data);
+          setSessions(null);
+          setFailed(false);
+          setAttempt((value) => value + 1);
+          notify("Kata sandi diperbarui.");
+        }} onError={onError} submitLabel="Simpan kata sandi">
+          <Field label="Kata sandi saat ini" name="current_password" type="password" required
+            autoComplete="current-password" minLength={8} maxLength={64} />
+          <Field label="Kata sandi baru" name="new_password" type="password" required
+            autoComplete="new-password" minLength={8} maxLength={64} />
+        </ActionForm>
+      </section>
+      <section className="sheet" aria-labelledby="sessions-title" aria-busy={revoking}>
+        <div className="section-header">
+          <h2 id="sessions-title">Perangkat aktif</h2>
+          {sessions?.some((session) => !session.is_current_session) &&
+            <button type="button" className="secondary" disabled={revoking} onClick={() => removeSessions()}>
+              Keluar dari perangkat lain
+            </button>}
+        </div>
+        {revoking && <p role="status">Sedang mengakhiri sesi…</p>}
+        {!sessions && (failed ? <button type="button" onClick={() => {
+          notify(null);
+          setFailed(false);
+          setAttempt((value) => value + 1);
+        }}>Muat ulang perangkat</button> : <p role="status">Memuat perangkat…</p>)}
+        {sessions?.length === 0 && <p>Belum ada sesi perangkat.</p>}
+        {sessions?.length > 0 && <ul className="session-list">
+          {sessions.map((session) => (
+            <li key={session.session_id}>
+              <div>
+                <strong>{session.device_info || "Perangkat"}</strong>
+                <p className="muted">Aktif {deviceDate.format(new Date(session.last_activity))}</p>
+              </div>
+              {session.is_current_session ? <span className="chip">Perangkat ini</span>
+                : <button type="button" className="quiet" disabled={revoking} onClick={() => removeSessions(session.session_id)}>
+                  Akhiri sesi
+                </button>}
+            </li>
+          ))}
+        </ul>}
+      </section>
+    </article>
+  );
+}

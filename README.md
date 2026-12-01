@@ -66,6 +66,13 @@ The dashboard lives in `frontend/`. Under `src/`, `app` contains the layout and 
 `hooks` the session logic, and `services` the HTTP client. The WHO reference tables are in `public/`.
 Run `npm test` in `frontend/` to check date and age calculations and `npm run build` to check the Next.js build.
 
+Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` before building the dashboard to show Google sign-in. Use a Google
+OAuth web client registered for the dashboard origin and configure the same client ID in authkit.
+
+For password reset email, enable the backend email reset setting and set `RESET_URL_TEMPLATE` to the
+dashboard origin followed by `/reset-password?token={token}`. For local development, use
+`http://localhost:3000/reset-password?token={token}`. Authkit replaces `{token}` before sending the email.
+
 ## Core principles
 
 ### Permission-first RBAC

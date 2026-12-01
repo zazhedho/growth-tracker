@@ -19,6 +19,15 @@ export function messageFor(path, status) {
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }
+  if (path === "/user/reset-password" && status === 400) {
+    return "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru.";
+  }
+  if (path === "/user/change/password" && status === 400) {
+    return "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat.";
+  }
+  if (path === "/user/google/login" && status === 401) {
+    return "Google tidak dapat memverifikasi akun ini. Coba lagi.";
+  }
   return ({
     400: "Periksa kembali data yang diisi.",
     401: "Email atau kata sandi tidak sesuai.",

@@ -1,7 +1,7 @@
-import { connection } from "next/server";
+import { headers } from "next/headers";
 import Dashboard from "../components/dashboard/Dashboard";
 
 export default async function Page() {
-  await connection();
-  return <Dashboard />;
+  const nonce = (await headers()).get("x-nonce");
+  return <Dashboard nonce={nonce} />;
 }

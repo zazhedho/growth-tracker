@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
-const statuses = { unobserved: "Belum diamati", seen: "Sudah terlihat", not_seen: "Belum terlihat" };
+const statuses = { seen: "Sudah terlihat", not_seen: "Belum terlihat", unobserved: "Belum diamati" };
 
 export default function Milestones({ milestones, age, onSave, onError }) {
   const bands = [...new Map(milestones.map((item) => [
@@ -19,8 +19,8 @@ export default function Milestones({ milestones, age, onSave, onError }) {
         </label>
       </div>
       <ul className="milestones">
-        {milestones.filter((item) => item.age_from === band).map((item) => (
-          <MilestoneItem key={item.id} item={item} onSave={onSave} onError={onError} />
+        {milestones.filter((item) => item.age_from === band).map((item, index) => (
+          <MilestoneItem key={item.id} item={item} number={index + 1} onSave={onSave} onError={onError} />
         ))}
       </ul>
       <p className="muted">Catatan pengamatan untuk dibawa saat konsultasi.{" "}
@@ -31,13 +31,17 @@ export default function Milestones({ milestones, age, onSave, onError }) {
   );
 }
 
-function MilestoneItem({ item, onSave, onError }) {
+function MilestoneItem({ item, number, onSave, onError }) {
+  const labelId = useId();
   const [saving, setSaving] = useState(false);
+  const [marked, setMarked] = useState(false);
 
   async function change(event) {
+    if (saving) return;
     setSaving(true);
     try {
       await onSave(item.id, event.target.value);
+      setMarked(true);
     } catch (error) {
       onError(error);
     } finally {
@@ -46,12 +50,21 @@ function MilestoneItem({ item, onSave, onError }) {
   }
 
   return (
-    <li>
-      <label>{item.label}
-        <select value={item.status} disabled={saving} onChange={change}>
-          {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
+    <li aria-busy={saving}>
+      <span key={item.status} data-marked={marked} className={`milestone-ribbon ${item.status}`}>{number}</span>
+      <div className="milestone-details">
+        <span id={labelId}>{item.label}</span>
+        <div className="metric-tabs" role="radiogroup" aria-labelledby={labelId} aria-disabled={saving}>
+          {Object.entries(statuses).map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name={labelId} value={value} checked={item.status === value}
+                aria-disabled={saving} onChange={change} />
+              {label}
+            </label>
+          ))}
+        </div>
+        {saving && <span className="milestone-saving" role="status">Sedang menyimpan…</span>}
+      </div>
     </li>
   );
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import Brand from "../common/Brand";
 import ChildDashboard from "./ChildDashboard";
 import FamilySidebar from "./FamilySidebar";
 
-export default function Workspace({ api, invitation, onInvitationAccepted, onError, notify }) {
+export default function Workspace({ api, invitation, onInvitationAccepted, onError, notify, accountControls, account, status }) {
   const [families, setFamilies] = useState(null);
   const [selectedFamily, setSelectedFamily] = useState("");
   const [timezone, setTimezone] = useState(null);
@@ -28,9 +29,20 @@ export default function Workspace({ api, invitation, onInvitationAccepted, onErr
   const family = families?.find((entry) => entry.id === selectedFamily) || families?.[0];
 
   if (!families || !timezone) {
-    return loadFailed
-      ? <button type="button" onClick={() => { notify(null); setLoadFailed(false); setAttempt(attempt + 1); }}>Coba lagi</button>
-      : <p role="status">Memuat ruang keluarga…</p>;
+    return (
+      <section className="workspace" aria-label="Catatan keluarga">
+        <aside className="sidebar">
+          <Brand />
+          <div className="account-links">{accountControls}</div>
+        </aside>
+        <div className="workspace-content">
+          {status}
+          {account || (loadFailed
+            ? <button type="button" onClick={() => { notify(null); setLoadFailed(false); setAttempt(attempt + 1); }}>Coba lagi</button>
+            : <p role="status">Memuat ruang keluarga…</p>)}
+        </div>
+      </section>
+    );
   }
 
   async function createFamily(data) {
@@ -51,14 +63,14 @@ export default function Workspace({ api, invitation, onInvitationAccepted, onErr
   return (
     <section id="workspace" className="workspace" aria-label="Catatan keluarga">
       <FamilyWorkspace key={family?.id || ""} {...{
-        api, families, family, timezone, invitation, onError, notify, createFamily, acceptInvitation,
+        api, families, family, timezone, invitation, onError, notify, createFamily, acceptInvitation, accountControls, account, status,
       }} onSelectFamily={setSelectedFamily} />
     </section>
   );
 }
 
 function FamilyWorkspace({ api, families, family, timezone, invitation, onError, notify,
-  createFamily, acceptInvitation, onSelectFamily }) {
+  createFamily, acceptInvitation, onSelectFamily, accountControls, account, status }) {
   const [children, setChildren] = useState(null);
   const [selectedChild, setSelectedChild] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
@@ -90,22 +102,28 @@ function FamilyWorkspace({ api, families, family, timezone, invitation, onError,
     <>
       <FamilySidebar {...{
         api, families, family, children, child, timezone, invitation, onError, notify, createFamily,
-        acceptInvitation, createChild, onSelectFamily,
+        acceptInvitation, createChild, onSelectFamily, accountControls,
       }} onSelectChild={setSelectedChild} />
-      {child && <ChildDashboard key={child.id} {...{ child, timezone, api, onError, notify }} />}
-      {!child && (
-        <section className="empty-panel">
-          <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
-          {family && !children && !loadFailed && <p role="status">Memuat profil anak…</p>}
-          {loadFailed && <button type="button" onClick={() => {
-            notify(null);
-            setLoadFailed(false);
-            setAttempt(attempt + 1);
-          }}>Muat profil anak</button>}
-          {family && children?.length === 0 && <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>}
-          {!family && <p>Buat ruang keluarga atau terima undangan untuk mulai mencatat.</p>}
-        </section>
-      )}
+      <div className="workspace-content">
+        {status}
+        {account}
+        <div hidden={Boolean(account)}>
+          {child && <ChildDashboard key={child.id} {...{ child, timezone, api, onError, notify }} />}
+          {!child && (
+            <section className="empty-panel">
+              <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
+              {family && !children && !loadFailed && <p role="status">Memuat profil anak…</p>}
+              {loadFailed && <button type="button" onClick={() => {
+                notify(null);
+                setLoadFailed(false);
+                setAttempt(attempt + 1);
+              }}>Muat profil anak</button>}
+              {family && children?.length === 0 && <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>}
+              {!family && <p>Buat ruang keluarga atau terima undangan untuk mulai mencatat.</p>}
+            </section>
+          )}
+        </div>
+      </div>
     </>
   );
 }

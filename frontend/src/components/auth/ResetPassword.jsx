@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { messageFor, request } from "../../services/api";
+import { resetToken } from "../../utils/form-validation";
+import ActionForm from "../common/ActionForm";
+import Brand from "../common/Brand";
+import Field from "../common/Field";
+
+export default function ResetPassword() {
+  const [token, setToken] = useState(undefined);
+  const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    setToken(resetToken(new URLSearchParams(location.search)));
+  }, []);
+
+  async function reset(data) {
+    setNotice("");
+    const path = "/user/reset-password";
+    const result = await request(path, "POST", { token, new_password: data.new_password });
+    if (!result.ok) throw new Error(messageFor(path, result.status));
+    history.replaceState(null, "", location.pathname);
+    setToken(null);
+    setSaved(true);
+  }
+
+  return (
+    <>
+      <header className="site-header"><Brand /></header>
+      <main className="public-main">
+        <section className="sheet reset-panel" aria-labelledby="reset-title">
+          <h1 id="reset-title">Atur ulang kata sandi</h1>
+          {token === undefined && <p role="status">Memuat formulir…</p>}
+          {token === null && <p role="status">{saved
+            ? "Kata sandi berhasil diperbarui. Masuk dengan kata sandi baru."
+            : "Tautan tidak valid. Minta tautan baru dari halaman masuk."}</p>}
+          {notice && <p className="notice error" role="alert">{notice}</p>}
+          {token && <ActionForm action={reset} onError={(error) => setNotice(error.message)} submitLabel="Simpan kata sandi">
+            <Field label="Kata sandi baru" name="new_password" type="password" autoComplete="new-password"
+              required minLength={8} maxLength={64} />
+          </ActionForm>}
+          <a className="text-action" href="/">Kembali ke masuk</a>
+        </section>
+      </main>
+    </>
+  );
+}
