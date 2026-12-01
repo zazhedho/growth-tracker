@@ -44,7 +44,7 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
       </div>
       <figure className="chart-wrap"
         aria-label={metrics[metric].label + " menurut usia, dengan rujukan WHO dari 0 sampai 24 bulan"}>
-        <canvas ref={chart} id="chart" aria-hidden="true" />
+        <canvas ref={chart} id="chart" />
       </figure>
       <p className="chart-legend">
         <span className="legend-item"><span className="key" aria-hidden="true" />Pengukuran anak</span>
