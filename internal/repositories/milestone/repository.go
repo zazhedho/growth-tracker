@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	domainmilestone "growth-tracker/internal/domain/milestone"
+	domainshared "growth-tracker/internal/domain/shared"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -32,5 +33,5 @@ func (r *Repository) SaveObservation(ctx context.Context, observation domainmile
 		SET status = EXCLUDED.status, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
 		observation.ChildID, observation.MilestoneID, observation.Status, observation.CreatedBy,
 		observation.UpdatedBy, observation.ChildID, observation.UpdatedBy)
-	return repositoryshared.Changed(result)
+	return repositoryshared.Changed(result, domainshared.ErrNotFound)
 }

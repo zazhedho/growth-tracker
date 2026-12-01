@@ -12,6 +12,8 @@ import (
 	domainshared "growth-tracker/internal/domain/shared"
 )
 
+const notFoundDetail = "data tidak ditemukan"
+
 func RequireAccount(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	scope := authkit.ScopeFrom(c.Request.Context())
@@ -30,10 +32,22 @@ func UserID(c *gin.Context) string {
 func PathID(c *gin.Context, key string) (string, bool) {
 	id, err := uuid.Parse(c.Param(key))
 	if err != nil {
-		Write(c, http.StatusNotFound, domainshared.ErrNotFound.Error())
+		Write(c, http.StatusNotFound, notFoundDetail)
 		return "", false
 	}
 	return id.String(), true
+}
+
+func ScopeAll(c *gin.Context) (all, ok bool) {
+	switch c.Query("scope") {
+	case "":
+		return false, true
+	case "all":
+		return true, true
+	default:
+		Write(c, http.StatusBadRequest, "periksa kembali data yang diisi")
+		return false, false
+	}
 }
 
 func Bind(c *gin.Context, input any) bool {

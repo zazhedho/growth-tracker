@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	domainmeasurement "growth-tracker/internal/domain/measurement"
+	domainshared "growth-tracker/internal/domain/shared"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -42,5 +43,5 @@ func (r *Repository) SaveMeasurement(ctx context.Context, measurement domainmeas
 			measurement.ID, measurement.ChildID, measurement.ChildID, measurement.UpdatedBy)
 	}
 	result := db.Scan(&measurement)
-	return measurement, repositoryshared.Changed(result)
+	return measurement, repositoryshared.Changed(result, domainshared.ErrNotFound)
 }

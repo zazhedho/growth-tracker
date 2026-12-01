@@ -9,7 +9,6 @@ import (
 	"time"
 
 	domainfamily "growth-tracker/internal/domain/family"
-	domainshared "growth-tracker/internal/domain/shared"
 	dtofamily "growth-tracker/internal/dto/family"
 	serviceshared "growth-tracker/internal/services/shared"
 )
@@ -22,14 +21,14 @@ func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) ListFamilies(ctx context.Context, userID string) ([]domainfamily.Family, error) {
-	return s.repo.ListFamilies(ctx, userID)
+func (s *Service) ListFamilies(ctx context.Context, actor domainfamily.Actor, req dtofamily.ListRequest) (dtofamily.ListResult, error) {
+	return s.repo.ListFamilies(ctx, actor, req)
 }
 
 func (s *Service) CreateFamily(ctx context.Context, userID string, input dtofamily.CreateInput) (domainfamily.Family, error) {
 	name := strings.TrimSpace(input.Name)
 	if !serviceshared.ValidName(name) {
-		return domainfamily.Family{}, domainshared.ErrInvalid
+		return domainfamily.Family{}, domainfamily.ErrInvalid
 	}
 	return s.repo.CreateFamily(ctx, userID, name)
 }

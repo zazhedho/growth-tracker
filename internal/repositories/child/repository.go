@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	domainchild "growth-tracker/internal/domain/child"
+	domainshared "growth-tracker/internal/domain/shared"
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
@@ -21,7 +22,7 @@ func (r *Repository) ListChildren(ctx context.Context, userID, familyID string) 
 	var member struct{ FamilyID string }
 	db := r.db.WithContext(ctx)
 	if err := db.Table("family_members").Select("family_id").Where("family_id = ? AND user_id = ?", familyID, userID).Take(&member).Error; err != nil {
-		return nil, repositoryshared.NotFound(err)
+		return nil, repositoryshared.NotFound(err, domainshared.ErrNotFound)
 	}
 	var children []domainchild.Child
 	err := db.Where("family_id = ?", familyID).Order("name, id").Find(&children).Error
@@ -33,12 +34,12 @@ func (r *Repository) CreateChild(ctx context.Context, userID string, child domai
 		INSERT INTO children (family_id, name, birth_date, sex)
 		SELECT family_id, ?, ?, ? FROM family_members WHERE family_id = ? AND user_id = ?
 		RETURNING *`, child.Name, child.BirthDate, child.Sex, child.FamilyID, userID).Scan(&child)
-	return child, repositoryshared.Changed(result)
+	return child, repositoryshared.Changed(result, domainshared.ErrNotFound)
 }
 
 func (r *Repository) FindChild(ctx context.Context, userID, childID string) (domainchild.Child, error) {
 	var child domainchild.Child
 	err := r.db.WithContext(ctx).
 		Where("id = ? AND "+repositoryshared.ChildMembership, childID, childID, userID).Take(&child).Error
-	return child, repositoryshared.NotFound(err)
+	return child, repositoryshared.NotFound(err, domainshared.ErrNotFound)
 }
