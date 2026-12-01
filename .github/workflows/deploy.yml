@@ -1,0 +1,248 @@
+name: Deploy Growth Tracker
+
+on:
+  workflow_run:
+    workflows: ["Build Growth Tracker Images"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: VPS tujuan
+        type: choice
+        required: true
+        default: oci-arm64
+        options:
+          - oci-arm64
+          - vps-amd64
+
+concurrency:
+  group: growth-tracker-deploy-${{ github.event.inputs.target || vars.DEPLOY_TARGET || 'oci-arm64' }}
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment: Production
+    env:
+      TARGET: ${{ github.event.inputs.target || vars.DEPLOY_TARGET || 'oci-arm64' }}
+    steps:
+      - name: Resolve latest successful main build for manual deploy
+        id: resolve
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          build_run="$(gh api "repos/${GH_REPOSITORY}/actions/workflows/build.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0] | [.conclusion // "", .head_sha // ""] | @tsv')"
+          IFS=$'\t' read -r build_conclusion build_sha <<< "$build_run"
+          if [[ "$build_conclusion" != success || ! "$build_sha" =~ ^[0-9a-f]{40}$ || "$build_sha" != "$GITHUB_SHA" ]]; then
+            echo "No successful main image build exists for this commit; deployment skipped."
+            exit 1
+          fi
+          echo "sha=${build_sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout deployment config
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Deploy exact image
+        env:
+          OCI_VPS_HOST: ${{ secrets.OCI_VPS_HOST }}
+          OCI_VPS_USER: ${{ secrets.OCI_VPS_USER }}
+          OCI_VPS_SSH_KEY: ${{ secrets.OCI_VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || steps.resolve.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$TARGET" in
+            oci-arm64)
+              deploy_host="$OCI_VPS_HOST"
+              deploy_user="$OCI_VPS_USER"
+              deploy_key="$OCI_VPS_SSH_KEY"
+              expected_arch=arm64
+              ;;
+            vps-amd64)
+              deploy_host="$VPS_HOST"
+              deploy_user="$VPS_USER"
+              deploy_key="$VPS_SSH_KEY"
+              expected_arch=amd64
+              ;;
+            *)
+              echo "Unsupported deployment target: ${TARGET}."
+              exit 1
+              ;;
+          esac
+
+          if [[ -z "$deploy_host" || -z "$deploy_user" || -z "$deploy_key" ]]; then
+            echo "Missing target host, user, or SSH key secret for ${TARGET}."
+            exit 1
+          fi
+          if [[ ! "$deploy_host" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ || ! "$deploy_user" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]; then
+            echo "Invalid target host or user secret for ${TARGET}."
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid deployment commit SHA."
+            exit 1
+          fi
+
+          backend_image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/growth-tracker-backend:${DEPLOY_SHA}"
+          frontend_image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/growth-tracker-frontend:${DEPLOY_SHA}"
+          if [[ ! "$backend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-backend:[0-9a-f]{40}$ || ! "$frontend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-frontend:[0-9a-f]{40}$ ]]; then
+            echo "Invalid deployment image reference."
+            exit 1
+          fi
+
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          target_key_file="${temp_dir}/target_key"
+          known_hosts="${temp_dir}/known_hosts"
+          umask 077
+          printf '%s\n' "$deploy_key" > "$target_key_file"
+
+          ssh-keyscan -T 10 -H "$deploy_host" > "${temp_dir}/target_hosts" 2>/dev/null
+          if [[ ! -s "${temp_dir}/target_hosts" ]]; then
+            echo "Could not scan target SSH host key for ${TARGET}."
+            exit 1
+          fi
+          cat "${temp_dir}/target_hosts" > "$known_hosts"
+
+          ssh_options=(
+            -o UserKnownHostsFile="$known_hosts"
+            -o StrictHostKeyChecking=yes
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o PasswordAuthentication=no
+            -o PreferredAuthentications=publickey
+            -o ConnectTimeout=10
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=3
+          )
+
+          ssh -i "$target_key_file" "${ssh_options[@]}" "${deploy_user}@${deploy_host}" \
+            "sudo -n install -d -m 0750 /opt/apps/growth-tracker && sudo -n install -d -m 0755 /var/log/apps/growth-tracker-backend /var/log/apps/growth-tracker-frontend"
+
+          ssh -i "$target_key_file" "${ssh_options[@]}" "${deploy_user}@${deploy_host}" \
+            "if ! sudo -n test -r /opt/apps/growth-tracker/.env; then echo 'Target .env is missing; provision it before deployment.' >&2; exit 1; fi"
+
+          ssh -i "$target_key_file" "${ssh_options[@]}" "${deploy_user}@${deploy_host}" \
+            "sudo -n sh -c 'umask 022; cat > /opt/apps/growth-tracker/compose.yaml.tmp && mv /opt/apps/growth-tracker/compose.yaml.tmp /opt/apps/growth-tracker/compose.yaml'" \
+            < compose.yaml
+
+          compose_file=/opt/apps/growth-tracker/compose.yaml
+
+          ssh -i "$target_key_file" "${ssh_options[@]}" "${deploy_user}@${deploy_host}" \
+            "bash -s -- '${backend_image}' '${frontend_image}' '${expected_arch}' '${TARGET}' '${compose_file}'" <<'REMOTE'
+          set -euo pipefail
+          backend_image="$1"
+          frontend_image="$2"
+          expected_arch="$3"
+          compose_file="$5"
+
+          if [[ ! "$backend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-backend:[0-9a-f]{40}$ || ! "$frontend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-frontend:[0-9a-f]{40}$ ]]; then
+            echo "Invalid deployment image reference."
+            exit 1
+          fi
+          case "$expected_arch:$(uname -m)" in
+            arm64:aarch64|amd64:x86_64) ;;
+            *) echo "Target architecture mismatch."; exit 1 ;;
+          esac
+          if ! sudo -n test -r "$compose_file" || ! sudo -n test -r /opt/apps/growth-tracker/.env; then
+            echo "Compose config or runtime env file is missing."
+            exit 1
+          fi
+
+          override_file="$(mktemp /tmp/growth-tracker-override.XXXXXX.yaml)"
+          trap 'rm -f "$override_file"' EXIT
+          cat > "$override_file" <<EOF
+          services:
+            backend:
+              image: ${backend_image}
+            frontend:
+              image: ${frontend_image}
+          EOF
+          sudo -n docker compose -f "$compose_file" -f "$override_file" config --quiet
+          sudo -n docker compose -f "$compose_file" -f "$override_file" pull backend frontend
+          sudo -n docker compose -f "$compose_file" -f "$override_file" up -d --no-deps backend frontend
+          for service in backend frontend; do
+            container_id="$(sudo -n docker compose -f "$compose_file" -f "$override_file" ps -q "$service")"
+            if [[ "$service" == backend ]]; then expected_image="$backend_image"; else expected_image="$frontend_image"; fi
+            if [[ -z "$container_id" || "$(sudo -n docker inspect --format '{{.State.Status}}' "$container_id")" != running || "$(sudo -n docker inspect --format '{{.Config.Image}}' "$container_id")" != "$expected_image" ]]; then
+              echo "$service is not running the requested image."
+              exit 1
+            fi
+          done
+          ready=false
+          for attempt in {1..30}; do
+            if curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:8083/healthcheck && \
+               curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:3003/ && \
+               curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve zegrow.imyourz.com:443:127.0.0.1 https://zegrow.imyourz.com/ && \
+               curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve api-zegrow.imyourz.com:443:127.0.0.1 https://api-zegrow.imyourz.com/healthcheck; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo 'API health, frontend, or HTTPS check failed.'
+            exit 1
+          fi
+          echo 'Loopback and HTTPS checks passed for the frontend and API.'
+          # Every deploy pulls a SHA-tagged image, so old ones pile up on the host. Keep the
+          # running image and the newest other one (a rollback copy) and untag the rest of
+          # this repository's images. Housekeeping only: it never fails the deploy (set -e is
+          # suspended inside a function called before ||, and every variable is initialised).
+          prune_old_images() {
+            local image_ref="$1" container_id="$2" repo running_id listing err previous="" id tag removed=0 failed=0
+            local -a victims=()
+            repo="${image_ref%:*}"
+            running_id="$(sudo -n docker inspect --format '{{.Image}}' "$container_id")" || return 0
+            listing="$(sudo -n docker image ls --no-trunc --format '{{.ID}} {{.Tag}}' "$repo")" || {
+              echo "::warning::Could not list images; prune skipped."
+              return 0
+            }
+            while read -r id tag; do
+              [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || continue
+              [[ "$id" == "$running_id" ]] && continue
+              if [[ -z "$previous" ]]; then previous="$id"; fi
+              [[ "$id" == "$previous" ]] && continue
+              victims+=("$tag")
+            done <<<"$listing"
+            for tag in ${victims[@]+"${victims[@]}"}; do
+              if err="$(sudo -n docker rmi "${repo}:${tag}" 2>&1 >/dev/null)"; then
+                removed=$((removed + 1))
+              else
+                failed=$((failed + 1))
+                echo "::warning::Could not remove ${tag:0:12}: ${err%%$'\n'*}"
+              fi
+            done
+            if (( removed + failed > 0 )); then
+              echo "Pruned ${removed} old image(s), ${failed} failed; the running image and one rollback copy are kept."
+            else
+              echo "No old images to prune."
+            fi
+          }
+          for service in backend frontend; do
+            container_id="$(sudo -n docker compose -f "$compose_file" -f "$override_file" ps -q "$service")"
+            if [[ "$service" == backend ]]; then image_ref="$backend_image"; else image_ref="$frontend_image"; fi
+            prune_old_images "$image_ref" "$container_id" || true
+          done
+
+          REMOTE
