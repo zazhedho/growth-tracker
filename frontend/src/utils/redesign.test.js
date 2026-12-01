@@ -17,7 +17,15 @@ test("reports localized messages for browser constraints", () => {
   assert.equal(fieldMessage({ validity: { typeMismatch: true }, type: "email" }), "Masukkan email yang valid.");
   assert.equal(fieldMessage({ validity: { tooShort: true }, minLength: 8 }), "Isi minimal 8 karakter.");
   assert.equal(fieldMessage({ validity: { rangeOverflow: true }, type: "number", max: "60" }), "Nilai maksimal 60.");
-  assert.equal(fieldMessage({ validity: { valid: true } }), "");
+  assert.equal(fieldMessage({ validity: { valid: true, valueMissing: true } }), "");
+  assert.equal(fieldMessage({ validity: { badInput: true, valueMissing: true }, type: "number" }), "Masukkan angka yang valid.");
+  assert.equal(fieldMessage({ validity: { badInput: true }, type: "date" }), "Masukkan tanggal yang valid.");
+  assert.equal(fieldMessage({ validity: { tooLong: true }, maxLength: 64 }), "Isi maksimal 64 karakter.");
+  assert.equal(fieldMessage({ validity: { rangeUnderflow: true, stepMismatch: true }, type: "number", min: "0.5" }), "Nilai minimal 0.5.");
+  assert.equal(fieldMessage({ validity: { rangeUnderflow: true }, type: "date" }), "Tanggal terlalu awal.");
+  assert.equal(fieldMessage({ validity: { rangeOverflow: true }, type: "date" }), "Tanggal terlalu akhir.");
+  assert.equal(fieldMessage({ validity: { stepMismatch: true } }), "Isi dengan maksimal dua angka desimal.");
+  assert.equal(fieldMessage({ validity: { typeMismatch: true }, type: "url" }), "Periksa kembali isian ini.");
 });
 
 test("accepts only a single nonempty URL-safe reset token", () => {

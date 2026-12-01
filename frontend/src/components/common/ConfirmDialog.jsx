@@ -21,8 +21,8 @@ function ConfirmDialog({ title, message, confirmLabel, onDone }) {
       <h2 id={id + "-title"}>{title}</h2>
       <p id={id + "-message"}>{message}</p>
       <form method="dialog" className="actions">
-        <button ref={cancel} value="cancel" className="secondary">Batal</button>
-        <button value="confirm">{confirmLabel}</button>
+        <button ref={cancel} type="submit" value="cancel" className="secondary">Batal</button>
+        <button type="submit" value="confirm">{confirmLabel}</button>
       </form>
     </dialog>
   );

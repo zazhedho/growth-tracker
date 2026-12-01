@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { readPreference, writePreference } from "../../utils/navigation";
 import AccountPanel from "../auth/AccountPanel";
 import ActionForm from "../common/ActionForm";
@@ -73,37 +73,37 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     writePreference(window, "localStorage", sidebarKey, next ? "collapsed" : "expanded");
   }
 
-  function onSelectFamily(id) {
+  const onSelectFamily = useCallback((id) => {
     if (id !== familyId) {
       setChildLoad(null);
       setSelectedFamily(id);
     }
     writePreference(window, "sessionStorage", familyKey, id);
-  }
+  }, [familyId]);
 
   function onSelectChild(id) {
     setSelectedChildren((current) => ({ ...current, [familyId]: id }));
     writePreference(window, "sessionStorage", childKey, id);
   }
 
-  function retryFamilies() {
+  const retryFamilies = useCallback(() => {
     notify(null);
     setLoadFailed(false);
-    setAttempt(attempt + 1);
-  }
+    setAttempt((current) => current + 1);
+  }, [notify]);
 
-  function retryChildren() {
+  const retryChildren = useCallback(() => {
     notify(null);
     setChildLoad(null);
-    setChildAttempt(childAttempt + 1);
-  }
+    setChildAttempt((current) => current + 1);
+  }, [notify]);
 
-  async function createFamily(data) {
+  const createFamily = useCallback(async (data) => {
     const created = await api("/families", "POST", data);
     setFamilies((entries) => [...entries, created]);
     onSelectFamily(created.id);
     notify(null);
-  }
+  }, [api, notify, onSelectFamily]);
 
   async function acceptInvitation() {
     const joined = await api("/family-invitations/accept", "POST", { token: invitation });
@@ -122,9 +122,9 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     notify(null);
   }
 
-  function openAddChild(event) {
+  const openAddChild = useCallback((event) => {
     setDialogTrigger(event.currentTarget);
-  }
+  }, []);
 
   function closeAddChild() {
     const focusTarget = dialogTrigger?.isConnected ? dialogTrigger : addChildButton.current;
@@ -132,10 +132,12 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     setDialogTrigger(null);
   }
 
-  const workspace = {
+  const childLoadFailed = childLoadForFamily?.failed;
+  const workspace = useMemo(() => ({
     api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
-    childLoadFailed: childLoadForFamily?.failed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild,
-  };
+    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild,
+  }), [api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
+    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild]);
 
   return (
     <div id="workspace" className="workspace" data-collapsed={collapsed}>
@@ -158,7 +160,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
 
 function FamilyLoading({ loadFailed, retryFamilies }) {
   return loadFailed ? <button type="button" onClick={retryFamilies}>Coba lagi</button>
-    : <p role="status">Memuat ruang keluarga…</p>;
+    : <output className="status-text">Memuat ruang keluarga…</output>;
 }
 
 export function RecordsPage() {
@@ -169,7 +171,7 @@ export function RecordsPage() {
   return (
     <section className="empty-panel">
       <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
-      {family && !children && !childLoadFailed && <p role="status">Memuat profil anak…</p>}
+      {family && !children && !childLoadFailed && <output className="status-text">Memuat profil anak…</output>}
       {childLoadFailed && <button type="button" onClick={retryChildren}>Muat profil anak</button>}
       {family && children?.length === 0 && <>
         <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>

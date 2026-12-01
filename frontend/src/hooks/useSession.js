@@ -83,20 +83,20 @@ export default function useSession() {
     store(value);
   }
 
-  async function changePassword(data) {
+  const changePassword = useCallback(async (data) => {
     const value = await api("/user/change/password", "PUT", data);
     version.current++;
     refreshing.current = null;
     store(value);
-  }
+  }, [api, store]);
 
-  async function logout() {
+  const logout = useCallback(async () => {
     try {
       await api("/user/logout", "POST", { refresh_token: session.current?.refresh_token });
     } finally {
       clear();
     }
-  }
+  }, [api, clear]);
 
   return { signedIn, api, authenticate, authenticateGoogle, changePassword, logout };
 }
