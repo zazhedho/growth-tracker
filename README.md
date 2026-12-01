@@ -2,11 +2,12 @@
 
 Catatan Tumbuh helps parents record and follow their child’s growth and development. Two parents can have separate accounts and work with the same family records. The Next.js dashboard runs at `http://localhost:3000` and uses the Go API on port 8080.
 
-[Dashboard guide and API](docs/modules/growth.md)
-
-The backend runs as one Go application. Product code lives in four feature modules. `family` owns
-families, memberships, and invitations. `child` owns profiles. `measurement` owns measurements.
-`milestone` owns development observations. Add a separate module for each new business feature.
+The backend runs as one Go application. The product modules are
+[family](docs/modules/family.md) for families, memberships and invitations,
+[child](docs/modules/child.md) for profiles,
+[measurement](docs/modules/measurement.md) for growth records,
+[milestone](docs/modules/milestone.md) for development observations, and
+[settings](docs/modules/settings.md) for the dashboard time zone. Add a separate module for each new business feature.
 
 The backend provides:
 
@@ -53,6 +54,17 @@ The first start migrates the database (`RUN_MIGRATION` defaults to `true`), incl
 (users, roles, permissions, menus, audit trails, app configs). Register a user with `POST /api/user/register`
 and log in with `POST /api/user/login`. The [Postman collection](docs/postman/README.md) has a request for
 every route. `docs/smoke-test.md` is a full check of a fresh checkout.
+
+### Share a family in the dashboard
+
+1. Register the first account, select **Buat keluarga**, and add a child profile. Each account can join multiple families, and each family can have multiple child profiles.
+2. Use **Undang anggota** to create an invitation link. Share it privately with the second parent. It expires after 72 hours and can be used once.
+3. Open the link in another browser or browser profile. Register or sign in with the second account, then select **Terima undangan**.
+4. Both accounts can record and correct measurements and update the development checklist.
+
+The dashboard lives in `frontend/`. Under `src/`, `app` contains the layout and pages, `components` the UI,
+`hooks` the session logic, and `services` the HTTP client. The WHO reference tables are in `public/`.
+Run `npm test` in `frontend/` to check date and age calculations and `npm run build` to check the Next.js build.
 
 ## Core principles
 
@@ -448,6 +460,8 @@ CI (`.github/workflows/ci.yml`, every action pinned by commit SHA) runs four job
 The database, repository and migration tests run against a real PostgreSQL when `GROWTH_TRACKER_TEST_DATABASE_URL` is
 set, for example `postgres://postgres:test@127.0.0.1:55434/postgres?sslmode=disable` against a throwaway container,
 and are skipped otherwise (each test uses its own schema, with authkit's and this project's migrations applied).
+The growth module tests cover family membership, one-time invitations, access across families,
+measurement corrections and shared milestone observations.
 
 `internal/architecture` fails the build when a package imports what the dependency rule forbids, uses the wrong
 import alias, imports another module, returns an interface from a constructor, declares a package name that
