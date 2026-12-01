@@ -1,0 +1,13 @@
+package child
+
+import (
+	"context"
+
+	domainchild "growth-tracker/internal/domain/child"
+	dtochild "growth-tracker/internal/dto/child"
+)
+
+type Service interface {
+	ListChildren(context.Context, string, string) ([]domainchild.Child, error)
+	CreateChild(context.Context, string, string, dtochild.CreateInput) (domainchild.Child, error)
+}

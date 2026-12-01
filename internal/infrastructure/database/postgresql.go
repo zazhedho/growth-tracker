@@ -1,0 +1,112 @@
+package database
+
+import (
+	"database/sql"
+	"errors"
+	"net"
+	"net/url"
+	"strings"
+	"syscall"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/zazhedho/logus"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
+
+	"growth-tracker/internal/config"
+)
+
+// Open never returns or logs pgx errors, which can quote the DSN; failures map to a fixed message.
+func Open(cfg config.Database, timezone string) (*gorm.DB, *sql.DB, error) {
+	logus.Log(logus.LevelDebug, "database.Open; initialize db connection")
+
+	connCfg, err := pgx.ParseConfig(cfg.DSN(timezone))
+	if err != nil {
+		return nil, nil, failed("connect to database: "+classify(err), "database.Open; ")
+	}
+	connCfg.RuntimeParams = sessionParams(connCfg.RuntimeParams, timezone, cfg.URL != "" && urlNamesTimeZone(cfg.URL))
+
+	return attach(stdlib.OpenDB(*connCfg), cfg)
+}
+
+func attach(sqlDB *sql.DB, cfg config.Database) (*gorm.DB, *sql.DB, error) {
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{
+		TranslateError: true,
+		// Silent during the check: gorm would print the raw driver error, DSN included.
+		Logger: gormlogger.Discard,
+	})
+	if err != nil {
+		// gorm closes the pool when its own check fails; closing again is harmless.
+		_ = sqlDB.Close()
+		return nil, nil, failed("connect to database: "+classify(err), "database.Open; ")
+	}
+
+	db.Logger = newQueryLogger()
+
+	sqlDB.SetMaxIdleConns(cfg.MaxIdleConns)
+	sqlDB.SetConnMaxIdleTime(cfg.ConnMaxIdleTime)
+	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
+	sqlDB.SetConnMaxLifetime(cfg.ConnMaxLifetime)
+
+	return db, sqlDB, nil
+}
+
+func sessionParams(params map[string]string, timezone string, zoneInURL bool) map[string]string {
+	out := make(map[string]string, len(params)+1)
+	for k, v := range params {
+		if strings.EqualFold(k, "timezone") {
+			if zoneInURL {
+				out[k] = v
+			}
+			continue
+		}
+		out[k] = v
+	}
+	for k := range out {
+		if strings.EqualFold(k, "timezone") {
+			return out
+		}
+	}
+	out["TimeZone"] = timezone
+	return out
+}
+
+func urlNamesTimeZone(raw string) bool {
+	if u, err := url.Parse(raw); err == nil && u.Scheme != "" && strings.Contains(raw, "://") {
+		for k := range u.Query() {
+			if strings.EqualFold(k, "timezone") {
+				return true
+			}
+		}
+		return false
+	}
+	return strings.Contains(strings.ToLower(raw), "timezone=")
+}
+
+func failed(msg, logPrefix string) error {
+	logus.Log(logus.LevelError, logPrefix+msg)
+	return errors.New(msg)
+}
+
+func classify(err error) string {
+	var parseErr *pgconn.ParseConfigError
+	var pgErr *pgconn.PgError
+	var netErr net.Error
+	switch {
+	case errors.As(err, &parseErr):
+		return "invalid configuration"
+	case errors.As(err, &pgErr) && (pgErr.Code == "28P01" || pgErr.Code == "28000"):
+		return "authentication failed"
+	case errors.As(err, &pgErr):
+		return "server rejected the connection parameters"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "connection refused"
+	case errors.As(err, &netErr) && netErr.Timeout():
+		return "timed out"
+	default:
+		return "unreachable"
+	}
+}

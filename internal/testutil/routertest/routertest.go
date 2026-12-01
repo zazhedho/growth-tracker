@@ -1,0 +1,133 @@
+package routertest
+
+import (
+	"context"
+	"database/sql"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"sort"
+	"testing"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/gin-gonic/gin"
+	"github.com/zazhedho/authkit"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+
+	"growth-tracker/internal/config"
+	"growth-tracker/internal/infrastructure/storage"
+	"growth-tracker/internal/router/module"
+)
+
+func newDryRunDB(t *testing.T) (*gorm.DB, *sql.DB, sqlmock.Sqlmock) {
+	t.Helper()
+	sqlDB, mock, err := sqlmock.New(sqlmock.MonitorPingsOption(true))
+	if err != nil {
+		t.Fatalf("sqlmock: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB, PreferSimpleProtocol: true}), &gorm.Config{
+		DryRun:                 true,
+		DisableAutomaticPing:   true,
+		SkipDefaultTransaction: true,
+	})
+	if err != nil {
+		t.Fatalf("open gorm: %v", err)
+	}
+	return db, sqlDB, mock
+}
+
+func NewDepsWithMock(t *testing.T, mutate func(*config.Config)) (module.Deps, sqlmock.Sqlmock) {
+	t.Helper()
+	db, sqlDB, mock := newDryRunDB(t)
+	cfg := config.FromEnv()
+	cfg.Media.Enabled = false
+	if mutate != nil {
+		mutate(&cfg)
+	}
+	kit, err := authkit.New(authkit.Config{
+		DB:      db,
+		AppName: "growth-tracker-test",
+		JWTKey:  "test-jwt-key-that-is-at-least-32-characters-long",
+	})
+	if err != nil {
+		t.Fatalf("authkit.New: %v", err)
+	}
+	return module.Deps{Config: cfg, DB: db, SQLDB: sqlDB, Kit: kit, Lifecycle: &module.Lifecycle{}}, mock
+}
+
+func NewDeps(t *testing.T, mutate func(*config.Config)) module.Deps {
+	t.Helper()
+	d, _ := NewDepsWithMock(t, mutate)
+	return d
+}
+
+func NewExecDB(t *testing.T) (*gorm.DB, sqlmock.Sqlmock) {
+	t.Helper()
+	sqlDB, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
+	if err != nil {
+		t.Fatalf("sqlmock: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB, PreferSimpleProtocol: true}), &gorm.Config{
+		DisableAutomaticPing:   true,
+		SkipDefaultTransaction: true,
+	})
+	if err != nil {
+		t.Fatalf("open gorm: %v", err)
+	}
+	return db, mock
+}
+
+func RouteSet(engine *gin.Engine) map[string]bool {
+	set := map[string]bool{}
+	for _, r := range engine.Routes() {
+		set[r.Method+" "+r.Path] = true
+	}
+	return set
+}
+
+func SortedKeys(set map[string]bool) []string {
+	keys := make([]string, 0, len(set))
+	for k := range set {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func AuthkitRoutes(t *testing.T, d module.Deps) map[string]bool {
+	t.Helper()
+	engine := gin.New()
+	if err := d.Kit.Mount(engine.Group("/api")); err != nil {
+		t.Fatalf("mount authkit: %v", err)
+	}
+	return RouteSet(engine)
+}
+
+func Mount(t *testing.T, register func(gin.IRouter, module.Deps) error, d module.Deps) *gin.Engine {
+	t.Helper()
+	engine := gin.New()
+	if err := register(engine.Group("/api"), d); err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	return engine
+}
+
+func Serve(h http.Handler, method, path string) int {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), method, path, nil))
+	return rec.Code
+}
+
+type FakeStorage struct{}
+
+var _ storage.Provider = FakeStorage{}
+
+func (FakeStorage) UploadFile(_ context.Context, _ multipart.File, _ *multipart.FileHeader, folder string) (string, string, error) {
+	return folder + "/object.png", "https://files.example.test/" + folder + "/object.png", nil
+}
+
+func (FakeStorage) DeleteObject(context.Context, string) error { return nil }

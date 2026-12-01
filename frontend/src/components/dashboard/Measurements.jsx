@@ -1,0 +1,64 @@
+import { formatDate, formatNumber, dateValue, todayIn } from "../../utils/dates";
+import { metrics } from "../../utils/measurements";
+import ActionForm from "../common/ActionForm";
+
+export function LatestMeasurements({ records }) {
+  return (
+    <dl className="measurements">
+      {Object.entries(metrics).map(([field, metric]) => {
+        const value = records.findLast((record) => record[field] != null)?.[field];
+        return <div key={field}><dt>{metric.label}</dt><dd>{value == null ? "—" : `${formatNumber.format(value)} ${metric.unit}`}</dd></div>;
+      })}
+    </dl>
+  );
+}
+
+export function MeasurementEditor({ child, timezone, record, onSave, onCancel, onError }) {
+  const today = todayIn(timezone);
+  return (
+    <section className="sheet" aria-labelledby="measurement-title">
+      <h2 id="measurement-title">{record ? "Koreksi pengukuran" : "Catat pengukuran"}</h2>
+      <ActionForm className="record-form" action={onSave} onError={onError} submitLabel="Simpan pengukuran"
+        actions={<button type="button" className="quiet" onClick={onCancel}>Batal</button>}>
+        <label>Tanggal ukur
+          <input name="measured_on" type="date" min={dateValue(child.birth_date)} max={today}
+            defaultValue={record ? dateValue(record.measured_on) : today} autoFocus required />
+        </label>
+        {Object.entries(metrics).map(([field, metric]) => (
+          <label key={field}>{metric.label} ({metric.unit})
+            <input name={field} type="number" min="0.01" max={metric.max} step="0.01"
+              inputMode="decimal" defaultValue={record?.[field] ?? ""} />
+          </label>
+        ))}
+        <p>Isi setidaknya satu hasil ukur.</p>
+      </ActionForm>
+    </section>
+  );
+}
+
+export function MeasurementHistory({ records, onEdit }) {
+  return (
+    <details className="history">
+      <summary>Riwayat pengukuran</summary>
+      {records.length === 0 ? <p>Belum ada pengukuran.</p> : (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabel riwayat pengukuran">
+          <table>
+            <thead><tr><th scope="col">Tanggal</th><th scope="col">Berat (kg)</th><th scope="col">Panjang (cm)</th>
+              <th scope="col">Lingkar kepala (cm)</th><th scope="col">Tindakan</th></tr></thead>
+            <tbody>
+              {[...records].reverse().map((record) => (
+                <tr key={record.id}>
+                  <td>{formatDate.format(new Date(record.measured_on))}</td>
+                  {Object.keys(metrics).map((field) => (
+                    <td key={field}>{record[field] == null ? "—" : formatNumber.format(record[field])}</td>
+                  ))}
+                  <td><button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </details>
+  );
+}
