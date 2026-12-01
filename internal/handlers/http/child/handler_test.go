@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/zazhedho/authkit"
+	"github.com/zazhedho/gokit"
 
 	domainchild "growth-tracker/internal/domain/child"
 	dtochild "growth-tracker/internal/dto/child"
@@ -20,10 +21,11 @@ import (
 const familyID = "11111111-1111-1111-1111-111111111111"
 
 type serviceDouble struct {
-	actor    domainchild.Actor
-	familyID string
-	result   []domainchild.Child
-	err      error
+	createCalled bool
+	actor        domainchild.Actor
+	familyID     string
+	result       []domainchild.Child
+	err          error
 }
 
 func (s *serviceDouble) ListChildren(_ context.Context, actor domainchild.Actor, familyID string) ([]domainchild.Child, error) {
@@ -32,6 +34,7 @@ func (s *serviceDouble) ListChildren(_ context.Context, actor domainchild.Actor,
 }
 
 func (s *serviceDouble) CreateChild(context.Context, string, string, dtochild.CreateInput) (domainchild.Child, error) {
+	s.createCalled = true
 	return domainchild.Child{}, s.err
 }
 
@@ -150,5 +153,24 @@ func TestChildFailRedactsStorageErrors(t *testing.T) {
 	}
 	if !strings.Contains(logged, "storage operation failed") || strings.Contains(logged, err.Error()) {
 		t.Fatalf("unexpected log: %s", logged)
+	}
+}
+
+func TestCreateChildRejectsMalformedJSON(t *testing.T) {
+	svc := &serviceDouble{}
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/families/"+familyID+"/children", strings.NewReader("{"))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	ctx.Params = gin.Params{{Key: "family_id", Value: familyID}}
+	New(svc).CreateChild(ctx)
+
+	var response gokit.APIResponse
+	if rec.Code != http.StatusBadRequest || json.Unmarshal(rec.Body.Bytes(), &response) != nil ||
+		len(response.Error) != 1 || response.Error[0].Message != "periksa kembali data yang diisi" {
+		t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
+	}
+	if svc.createCalled {
+		t.Fatal("service called for malformed JSON")
 	}
 }

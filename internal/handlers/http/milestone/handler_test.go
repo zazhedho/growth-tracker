@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/zazhedho/authkit"
+	"github.com/zazhedho/gokit"
 
 	domainmilestone "growth-tracker/internal/domain/milestone"
 	dtomilestone "growth-tracker/internal/dto/milestone"
@@ -150,5 +151,24 @@ func TestMilestoneFailRedactsStorageErrors(t *testing.T) {
 	}
 	if !strings.Contains(logged, "storage operation failed") || strings.Contains(logged, err.Error()) {
 		t.Fatalf("unexpected log: %s", logged)
+	}
+}
+
+func TestSaveMilestoneRejectsMalformedJSON(t *testing.T) {
+	svc := &serviceDouble{}
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequest(http.MethodPut, "/children/"+childID+"/milestones/social-smile", strings.NewReader("{"))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	ctx.Params = gin.Params{{Key: "child_id", Value: childID}, {Key: "milestone_id", Value: "social-smile"}}
+	New(svc).SaveMilestone(ctx)
+
+	var response gokit.APIResponse
+	if rec.Code != http.StatusBadRequest || json.Unmarshal(rec.Body.Bytes(), &response) != nil ||
+		len(response.Error) != 1 || response.Error[0].Message != "periksa kembali data yang diisi" {
+		t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
+	}
+	if svc.childID != "" {
+		t.Fatal("service called for malformed JSON")
 	}
 }

@@ -12,16 +12,18 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/zazhedho/authkit"
+	"github.com/zazhedho/gokit"
 
 	domainfamily "growth-tracker/internal/domain/family"
 	dtofamily "growth-tracker/internal/dto/family"
 )
 
 type serviceDouble struct {
-	actor  domainfamily.Actor
-	req    dtofamily.ListRequest
-	result dtofamily.ListResult
-	err    error
+	writeCalled bool
+	actor       domainfamily.Actor
+	req         dtofamily.ListRequest
+	result      dtofamily.ListResult
+	err         error
 }
 
 func (s *serviceDouble) ListFamilies(_ context.Context, actor domainfamily.Actor, req dtofamily.ListRequest) (dtofamily.ListResult, error) {
@@ -30,6 +32,7 @@ func (s *serviceDouble) ListFamilies(_ context.Context, actor domainfamily.Actor
 }
 
 func (s *serviceDouble) CreateFamily(context.Context, string, dtofamily.CreateInput) (domainfamily.Family, error) {
+	s.writeCalled = true
 	return domainfamily.Family{}, s.err
 }
 
@@ -38,6 +41,7 @@ func (s *serviceDouble) CreateInvitation(context.Context, string, string) (dtofa
 }
 
 func (s *serviceDouble) AcceptInvitation(context.Context, string, dtofamily.InvitationInput) (dtofamily.Acceptance, error) {
+	s.writeCalled = true
 	return dtofamily.Acceptance{}, s.err
 }
 
@@ -133,5 +137,34 @@ func TestFamilyFailRedactsStorageErrors(t *testing.T) {
 	}
 	if !strings.Contains(logged, "storage operation failed") || strings.Contains(logged, err.Error()) {
 		t.Fatalf("unexpected log: %s", logged)
+	}
+}
+
+func TestFamilyWritesRejectMalformedJSON(t *testing.T) {
+	for _, tc := range []struct {
+		name, path string
+		handle     func(*Handler, *gin.Context)
+	}{
+		{"CreateFamily", "/families", (*Handler).CreateFamily},
+		{"AcceptInvitation", "/family-invitations/accept", (*Handler).AcceptInvitation},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &serviceDouble{}
+			rec := httptest.NewRecorder()
+			ctx, _ := gin.CreateTestContext(rec)
+			ctx.Request = httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader("{"))
+			ctx.Request.Header.Set("Content-Type", "application/json")
+			tc.handle(New(svc), ctx)
+
+			var response gokit.APIResponse
+			if rec.Code != http.StatusBadRequest || json.Unmarshal(rec.Body.Bytes(), &response) != nil ||
+				len(response.Error) != 1 || response.Error[0].Message != "periksa kembali data yang diisi" {
+				t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
+			}
+			if svc.writeCalled {
+				t.Fatal("service called for malformed JSON")
+			}
+
+		})
 	}
 }

@@ -2,6 +2,7 @@ package family
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,28 @@ import (
 	dtofamily "growth-tracker/internal/dto/family"
 	"growth-tracker/internal/testutil/pgtest"
 )
+
+func TestGrowthListAnyMigrationGrants(t *testing.T) {
+	db := pgtest.Open(t)
+	type grant struct{ Role, Resource string }
+	var grants []grant
+	if err := db.Raw(`
+		SELECT r.name AS role, p.resource
+		FROM role_permissions rp
+		JOIN roles r ON r.id = rp.role_id AND r.deleted_at IS NULL
+		JOIN permissions p ON p.id = rp.permission_id AND p.deleted_at IS NULL
+		WHERE r.name IN ('admin', 'superadmin') AND p.action = 'list_any'
+	`).Scan(&grants).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, role := range []string{"admin", "superadmin"} {
+		for _, resource := range []string{"family", "child", "measurement", "milestone"} {
+			if !slices.Contains(grants, grant{Role: role, Resource: resource}) {
+				t.Errorf("missing %s grant for %s:list_any", role, resource)
+			}
+		}
+	}
+}
 
 func TestFamilyRepositoryListAndInvitationAccess(t *testing.T) {
 	const (

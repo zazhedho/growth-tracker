@@ -1,12 +1,13 @@
 package shared
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/zazhedho/gokit"
 )
 
 func TestScopeAll(t *testing.T) {
@@ -28,9 +29,28 @@ func TestScopeAll(t *testing.T) {
 			if all, ok := ScopeAll(ctx); all != tc.all || ok != tc.ok {
 				t.Fatalf("ScopeAll = (%v, %v), want (%v, %v)", all, ok, tc.all, tc.ok)
 			}
-			if !tc.ok && (rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "periksa kembali data yang diisi")) {
-				t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
+			if !tc.ok {
+				assertAccountError(t, rec, http.StatusBadRequest, "periksa kembali data yang diisi")
 			}
 		})
+	}
+}
+
+func TestPathIDRejectsInvalidUUID(t *testing.T) {
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Params = gin.Params{{Key: "id", Value: "bad-uuid"}}
+	if id, ok := PathID(ctx, "id"); id != "" || ok {
+		t.Fatalf("PathID = (%q, %v), want empty ID and false", id, ok)
+	}
+	assertAccountError(t, rec, http.StatusNotFound, "data tidak ditemukan")
+}
+
+func assertAccountError(t *testing.T, rec *httptest.ResponseRecorder, status int, detail string) {
+	t.Helper()
+	var response gokit.APIResponse
+	if rec.Code != status || json.Unmarshal(rec.Body.Bytes(), &response) != nil ||
+		len(response.Error) != 1 || response.Error[0].Message != detail {
+		t.Fatalf("response = %d: %s, want %d with detail %q", rec.Code, rec.Body.String(), status, detail)
 	}
 }

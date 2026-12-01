@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/zazhedho/authkit"
+	"github.com/zazhedho/gokit"
 
 	domainmeasurement "growth-tracker/internal/domain/measurement"
 	dtomeasurement "growth-tracker/internal/dto/measurement"
@@ -163,5 +164,37 @@ func TestMeasurementFailRedactsStorageErrors(t *testing.T) {
 	}
 	if !strings.Contains(logged, "storage operation failed") || strings.Contains(logged, err.Error()) {
 		t.Fatalf("unexpected log: %s", logged)
+	}
+}
+
+func TestSaveMeasurementRejectsMalformedJSON(t *testing.T) {
+	const path = "/children/" + childID + "/measurements"
+	const measurementID = "22222222-2222-2222-2222-222222222222"
+	for _, method := range []string{http.MethodPost, http.MethodPut} {
+		t.Run(method, func(t *testing.T) {
+			svc := &serviceDouble{}
+			h := New(svc)
+			engine := gin.New()
+			engine.POST("/children/:child_id/measurements", h.SaveMeasurement)
+			engine.PUT("/children/:child_id/measurements/:measurement_id", h.SaveMeasurement)
+			target := path
+			if method == http.MethodPut {
+				target += "/" + measurementID
+			}
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(method, target, strings.NewReader("{"))
+			req.Header.Set("Content-Type", "application/json")
+			engine.ServeHTTP(rec, req)
+
+			var response gokit.APIResponse
+			if rec.Code != http.StatusBadRequest || json.Unmarshal(rec.Body.Bytes(), &response) != nil ||
+				len(response.Error) != 1 || response.Error[0].Message != "periksa kembali data yang diisi" {
+				t.Fatalf("response = %d: %s", rec.Code, rec.Body.String())
+			}
+			if svc.childID != "" {
+				t.Fatal("service called for malformed JSON")
+			}
+
+		})
 	}
 }
