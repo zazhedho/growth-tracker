@@ -57,10 +57,10 @@ every route. `docs/smoke-test.md` is a full check of a fresh checkout.
 
 ### Share a family in the dashboard
 
-1. Register the first account, select **Buat keluarga**, and add a child profile. Each account can join multiple families, and each family can have multiple child profiles.
+1. Register the first account, open **Keluarga** (`/keluarga`), select **Buat keluarga**, and add a child with **Tambah anak**. Each account can join multiple families, and each family can have multiple child profiles.
 2. Use **Undang anggota** to create an invitation link. Share it privately with the second parent. It expires after 72 hours and can be used once.
 3. Open the link in another browser or browser profile. Register or sign in with the second account, then select **Terima undangan**.
-4. Both accounts can record and correct measurements and update the development checklist.
+4. Both accounts can record and correct measurements and update the development checklist in **Catatan** (`/`). Use **Akun** (`/akun`) to change your password or manage active devices.
 
 The dashboard lives in `frontend/`. Under `src/`, `app` contains the layout and pages, `components` the UI,
 `hooks` the session logic, and `services` the HTTP client. The WHO reference tables are in `public/`.

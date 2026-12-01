@@ -5,7 +5,7 @@ import AnimalFace from "../common/AnimalFace";
 import GoogleSignIn from "./GoogleSignIn";
 import { request } from "../../services/api";
 
-export default function AuthForm({ nonce, authenticate, authenticateGoogle, onError, clearNotice }) {
+export default function AuthForm({ nonce, google, authenticate, authenticateGoogle, onError, clearNotice }) {
   const [mode, setMode] = useState("login");
   const [requested, setRequested] = useState(false);
   const signup = mode === "signup";
@@ -55,7 +55,8 @@ export default function AuthForm({ nonce, authenticate, authenticateGoogle, onEr
         {mode === "login" && (
           <>
             <button type="button" className="quiet" onClick={() => switchMode("forgot")}>Lupa kata sandi?</button>
-            <GoogleSignIn nonce={nonce} authenticate={authenticateGoogle} onError={onError} clearNotice={clearNotice} />
+            {google ? <GoogleSignIn nonce={nonce} authenticate={authenticateGoogle} onError={onError} clearNotice={clearNotice} />
+              : process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <a className="text-action" href="/">Masuk dengan Google di beranda</a>}
           </>
         )}
         <button type="button" className="quiet" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>

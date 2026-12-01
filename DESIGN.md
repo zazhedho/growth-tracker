@@ -143,6 +143,34 @@ components:
     height: "{spacing.target}"
   pill-tab-selected:
     backgroundColor: "{colors.lilac}"
+  nav-item:
+    textColor: "{colors.paper}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    height: "{spacing.target}"
+  nav-item-active:
+    backgroundColor: "{colors.lilac}"
+    textColor: "{colors.ink}"
+  sidebar-rail:
+    backgroundColor: "{colors.ink}"
+    width: "5.75rem"
+  rail-tooltip:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.ribbon}"
+    padding: "0.35rem 0.65rem"
+  child-dialog:
+    backgroundColor: "{colors.sheet}"
+    rounded: "{rounded.sheet}"
+    width: "30rem"
+  bottom-tabs:
+    backgroundColor: "{colors.ink}"
+    height: "3.25rem"
+  invitation-banner:
+    backgroundColor: "{colors.lilac}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
   milestone-ribbon-seen:
     backgroundColor: "{colors.lilac-tone}"
     textColor: "{colors.keyline}"
@@ -182,7 +210,7 @@ This world replaces the white-card SaaS dashboard with a single blue accent. It 
 - Code-drawn rounded animal faces (six, inline SVG), never presented as photos.
 - Rounded bubble display type for names and headings; rounded body type at 16px; tabular figures everywhere.
 - Numbered ribbon tabs for milestones, filled, outlined or greyscale by status.
-- One small settle-bounce, and nothing else that moves.
+- One small settle bounce and a short sidebar width transition.
 
 ## Colors
 
@@ -248,7 +276,7 @@ Each ribbon has a light ground and a saturated partner tone. The ground fills th
 - **Auth:** a single 61rem panel split 1.15fr / 1fr. The ink intro shows three ribbon-backed animal faces and the form sits on the sheet.
 - **Rhythm:** gaps step through 0.35rem, 0.5rem, 0.75rem, 1rem and 1.5rem. Sheets pad at clamp(0.9rem, 2vw, 1.65rem).
 - **Targets:** every button, input, select, pill and summary is at least 2.75rem (44px) tall.
-- **Breakpoints:** at 65rem or less the growth grid stacks. At 48rem or less the workspace and auth panel go single-column, the sidebar becomes a static top block, the character cards become a horizontal scroll-snapping strip (12.9rem cards), and the child header sticks to the top with a full-width record button. At 25rem or less the record form drops to one column.
+- **Breakpoints:** at 65rem or less the growth grid stacks. At 48rem or less the workspace and auth panel go single-column, the family switcher and horizontal scroll-snapping character strip (12.9rem cards) sit at the top, navigation tabs sit at the bottom, and the child header sticks to the top with a full-width record button. At 25rem or less the record form drops to one column.
 
 ## Elevation & Depth
 
@@ -279,6 +307,7 @@ Soft, chunky and confident.
 ### Chips and Name Plates
 - **Name plate:** a capsule in the ribbon ground, with ribbon-tone text and a 1px ribbon-tone border, wrapped around the child's name in the display face (on cards and as the page h1).
 - **Birthday / age chip:** a pill in the ribbon ground with ribbon-tone text at weight 800. Inside the selected card it flips to a sheet ground.
+- **Status chip:** a lilac pill with lilac-tone text at weight 800 for passive labels like “Terpilih” and “Perangkat ini”.
 
 ### Pill Tabs
 - **Style:** a cream pill with a control-grey border and ink text, at least 44px. Used for the metric switch (weight, length, head) and the milestone status radios.
@@ -295,7 +324,16 @@ Soft, chunky and confident.
 - **Error:** a wine border (`aria-invalid`) with a wine message at weight 750 beside the field.
 
 ### Navigation
-- **Sidebar:** the ink shell with the pink-sparkle brand on top, the character strip in the middle, and the family switcher and account links at the bottom behind keyline-ruled disclosures. Disclosure chevrons rotate 180° when open.
+- **Sidebar:** the ink shell holds the pink-sparkle brand, family selector, character cards, add-child action, and primary navigation. Keluar sits at the bottom.
+- **Nav item:** Catatan, Keluarga and Akun use rounded 1.75px outline icons and 44px minimum targets. The current route has a lilac fill, ink text, white keyline and `aria-current="page"`.
+- **Rail:** the 5.75rem ink rail keeps the brand mark, child faces, add-child action, navigation and Keluar. Icon-only controls keep an accessible name.
+- **Rail tooltip:** show the control name on hover and keyboard focus. Place it outside the rail in an ink bubble with cream text, a 1px white keyline, and a 0.35rem radius.
+- **Bottom tabs:** at 48rem or less, three equally wide icon-and-label links sit in an ink bar with a bottom safe-area inset. The family selector and child strip stay at the top, with a plus card at the end.
+
+### Dialog and Invitation Banner
+
+- **Add-child dialog:** a warm sheet with a white keyline, paper shadow, ink backdrop, and a labelled heading. A native modal keeps the keyboard on the form and returns focus to its trigger.
+- **Invitation banner:** a lilac notice with ink text and a white keyline. The pink accept action sits beside the message and wraps below it when space is tight.
 
 ### Character Card (signature)
 The world's signature: each child is a character card. A 4.25rem square portrait in the ribbon ground holds a code-drawn rounded animal face (one of six, picked deterministically from the child ID with one of five ribbons). Next to it sit the name plate, the age chip and the birthday. At rest it is a warm sheet with a white keyline and the shelf shadow. Hover takes the ribbon ground. When selected it lifts, fills with the ribbon ground, turns its portrait and chip to sheet, and gains a 2px ribbon-ground outline offset 2px. On phones the cards line up in a horizontal snap strip.
@@ -307,7 +345,7 @@ The chart is a canvas filling clamp(15rem, 28vw, 22rem) of height. It has rose-r
 Milestones are numbered ribbon tabs within the selected age band, so the list reads like a collection being filled in. **Seen** is filled with the ribbon tone and a white numeral. **Not seen** is an outline: a ribbon-tone edge around a sheet interior, with a ribbon-tone numeral. **Not yet observed** prints in greyscale (unobserved-ground and unobserved-ink).
 
 ### Motion
-The world has one movement, the **settle bounce** (`ribbon-settle`, 0.32s, `cubic-bezier(.22, 1, .36, 1)`): a lift of 0.24rem with a -2° tilt, then a 0.06rem overshoot, then rest. It plays when a character card becomes selected, when a focused card's face is shown, and when a milestone ribbon is newly marked. It only runs under `prefers-reduced-motion: no-preference`. Nothing else animates.
+The **settle bounce** (`ribbon-settle`, 0.32s, `cubic-bezier(.22, 1, .36, 1)`) adds a lift of 0.24rem with a -2° tilt, then a 0.06rem overshoot, then rest. It plays when a character card becomes selected, when a focused card's face is shown, and when a milestone ribbon is newly marked. It only runs under `prefers-reduced-motion: no-preference`. The sidebar width transitions over 240ms under the same motion preference.
 
 ## Do's and Don'ts
 
@@ -318,7 +356,7 @@ The world has one movement, the **settle bounce** (`ribbon-settle`, 0.32s, `cubi
 - **Do** use Baloo 2 at weight 800 for names and headings, and Nunito at 16px or larger with tabular figures for everything else.
 - **Do** draw characters as code-drawn inline SVG animal faces, assigned deterministically, and present them as characters, not photos.
 - **Do** keep the WHO curves in Reference Slate (median solid, ±2 SD dashed) so the child's ribbon line is the only colour on the chart.
-- **Do** limit motion to the settle bounce, gated on `prefers-reduced-motion`.
+- **Do** gate the settle bounce and sidebar width transition on `prefers-reduced-motion`.
 
 ### Don't:
 - **Don't** return to a white-card SaaS dashboard with a single blue accent.

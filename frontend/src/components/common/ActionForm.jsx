@@ -5,7 +5,7 @@ export const FormErrors = createContext({});
 const requiredGroupMessage = "Isi setidaknya satu hasil ukur.";
 
 export default function ActionForm({
-  action, onError, submitLabel, submitClass, actions, closeDetails, requiredGroup, children, ...props
+  action, onError, submitLabel, submitClass, actions, requiredGroup, children, ...props
 }) {
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -33,8 +33,6 @@ export default function ActionForm({
     try {
       await action(data);
       form.reset();
-      const details = closeDetails && form.closest("details");
-      if (details) details.open = false;
     } catch (error) {
       onError(error);
     } finally {

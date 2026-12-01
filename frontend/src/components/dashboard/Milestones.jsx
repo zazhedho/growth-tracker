@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
+import { defaultBand, milestoneBands } from "../../utils/milestones";
 
 const statuses = { seen: "Sudah terlihat", not_seen: "Belum terlihat", unobserved: "Belum diamati" };
 
 export default function Milestones({ milestones, age, onSave, onError }) {
-  const bands = [...new Map(milestones.map((item) => [
-    item.age_from, `${item.age_from}–${item.age_until} bulan`,
-  ])).entries()];
-  const [band, setBand] = useState(() => bands.findLast(([start]) => start <= age)?.[0] ?? 0);
+  const bands = milestoneBands(milestones);
+  const [band, setBand] = useState(() => defaultBand(milestones, age));
 
   return (
     <section className="sheet" aria-labelledby="milestone-title">

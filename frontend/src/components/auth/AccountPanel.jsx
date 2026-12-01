@@ -4,11 +4,24 @@ import Field from "../common/Field";
 
 const deviceDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
-export default function AccountPanel({ api, changePassword, onError, notify }) {
+export default function AccountPanel({ api, changePassword, onError, notify, signOut, loggingOut }) {
+  const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [revoking, setRevoking] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api("/user").then((data) => {
+      if (active) setProfile(data);
+    }).catch((error) => {
+      if (!active || error.name === "AbortError") return;
+      setProfile(false);
+      onError(error);
+    });
+    return () => { active = false; };
+  }, [api, onError]);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +52,22 @@ export default function AccountPanel({ api, changePassword, onError, notify }) {
 
   return (
     <article className="child-panel" aria-labelledby="account-title">
-      <h1 id="account-title">Profil &amp; keamanan</h1>
+      <div className="account-heading section-header">
+        <h1 id="account-title">Akun</h1>
+        <button className="secondary account-logout" type="button" disabled={loggingOut} onClick={signOut}>
+          {loggingOut ? "Sedang keluar…" : "Keluar"}
+        </button>
+      </div>
+      <section className="sheet" aria-labelledby="profile-title">
+        <h2 id="profile-title">Profil</h2>
+        {profile === null && <p role="status">Memuat profil…</p>}
+        {profile === false && <p>Profil belum bisa dimuat.</p>}
+        {profile && <dl className="account-profile">
+          <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
+          <div><dt>Email</dt><dd>{profile.email || "Belum diisi"}</dd></div>
+          <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
+        </dl>}
+      </section>
       <section className="sheet account-sheet" aria-labelledby="password-title">
         <h2 id="password-title">Ubah kata sandi</h2>
         <ActionForm action={async (data) => {

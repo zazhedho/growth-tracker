@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ageInMonths, formatDate, todayIn } from "../../utils/dates";
+import { ageInMonths, formatAge, formatBirthDate, formatDate, todayIn } from "../../utils/dates";
 import { characterFor } from "../../utils/characters";
 import { growthNote, metrics } from "../../utils/measurements";
 import GrowthChart from "./GrowthChart";
@@ -70,15 +70,16 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
   const character = characterFor(child.id);
   const latest = data?.records.at(-1);
   const note = growthNote(child, latest, curves);
-  const age = Math.floor(ageInMonths(child.birth_date, todayIn(timezone)));
+  const today = todayIn(timezone);
+  const age = formatAge(child.birth_date, today);
   return (
     <article className={`child-panel ribbon-${character.ribbon}`}>
       <div className="child-header">
         <div className="child-heading">
           <h1 className="name-plate">{child.name}</h1>
           <div className="child-meta">
-            <span className="chip">Lahir {formatDate.format(new Date(child.birth_date))}</span>
-            <span>{age <= 0 ? "Belum 1 bulan" : `${age} bulan`}</span>
+            <span className="chip">Lahir {formatBirthDate(child.birth_date)}</span>
+            <span>{age}</span>
           </div>
           {latest ? <p className="growth-note">
             {note || (curves !== undefined && "Perbandingan WHO belum tersedia.")}
@@ -106,7 +107,7 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
               <MeasurementHistory records={data.records} onEdit={setEditing} />
             </section>
           </div>
-          <Milestones milestones={data.milestones} age={age} onSave={saveMilestone} onError={onError} />
+          <Milestones milestones={data.milestones} age={ageInMonths(child.birth_date, today)} onSave={saveMilestone} onError={onError} />
         </>
       )}
     </article>

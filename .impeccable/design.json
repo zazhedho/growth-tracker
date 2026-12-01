@@ -402,7 +402,7 @@
       {
         "name": "ribbon-settle",
         "value": "ribbon-settle .32s cubic-bezier(.22, 1, .36, 1)",
-        "purpose": "The one bounce: lift 0.24rem with -2deg tilt at 45%, 0.06rem overshoot at 75%. Selected character card, focused card face, newly marked milestone ribbon. Only under prefers-reduced-motion: no-preference."
+        "purpose": "The settle bounce: lift 0.24rem with -2deg tilt at 45%, 0.06rem overshoot at 75%. Selected character card, focused card face, newly marked milestone ribbon. Only under prefers-reduced-motion: no-preference."
       },
       {
         "name": "ease-settle",
@@ -413,6 +413,11 @@
         "name": "duration-settle",
         "value": "320ms",
         "purpose": "Duration of the settle bounce."
+      },
+      {
+        "name": "sidebar-width",
+        "value": "240ms cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Transition between full sidebar and 5.75rem rail under prefers-reduced-motion: no-preference."
       }
     ],
     "breakpoints": [
@@ -424,7 +429,7 @@
       {
         "name": "phone",
         "value": "48rem",
-        "purpose": "Single column; sidebar becomes top block; character cards become a horizontal snap strip; child header sticks."
+        "purpose": "Single column with family switcher and horizontal character strip at the top, fixed bottom navigation, and sticky child header."
       },
       {
         "name": "tablet",
@@ -497,6 +502,54 @@
       "description": "Signature: numbered ribbon tabs; seen is filled, not seen is outlined, not yet observed is greyscale.",
       "html": "<div class=\"ds-ribbons\"><span class=\"ds-ribbon ds-seen\">1</span><span class=\"ds-ribbon ds-not-seen\">2</span><span class=\"ds-ribbon\">3</span></div>",
       "css": ".ds-ribbons{display:flex;gap:.6rem}.ds-ribbon{position:relative;isolation:isolate;display:grid;place-items:center;width:2.2rem;height:2.65rem;padding-bottom:.32rem;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);border-radius:.35rem .35rem 0 0;background:#e5e2e6;color:#504e61;font:800 1.25rem/1.05 \"Baloo 2\",sans-serif}.ds-seen{background:var(--ribbon-tone, #7045a6);color:#fff}.ds-not-seen{background:var(--ribbon-tone, #7045a6);color:var(--ribbon-tone, #7045a6)}.ds-not-seen::before{content:\"\";position:absolute;z-index:-1;inset:2px 2px 3px;border-radius:.25rem .25rem 0 0;clip-path:inherit;background:var(--sheet, #fffdf8)}"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "button",
+      "refersTo": "nav-item",
+      "description": "Rounded outline icon and label. The active route uses a lilac fill, ink text and white keyline.",
+      "html": "<a class=\"ds-nav-item\" href=\"/\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H5z M14 7a3 3 0 0 1 3-3h2v13h-2a3 3 0 0 0-3 3 M8 8h3m-3 4h3\"/></svg>Catatan</a>",
+      "css": ".ds-nav-item{display:inline-flex;align-items:center;gap:.65rem;min-height:2.75rem;padding:.45rem .7rem;border:1px solid transparent;border-radius:.8rem;background:var(--ink,#2a2f5a);color:var(--paper,#fff6e8);font-weight:850;text-decoration:none}.ds-nav-item[aria-current=page]{background:var(--lilac,#ede4ff);color:var(--ink,#2a2f5a);border-color:white}.ds-nav-item svg{width:1.35rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Sidebar Rail",
+      "kind": "nav",
+      "refersTo": "sidebar-rail",
+      "description": "Compact ink sidebar with brand mark, face-only child cards and labelled icon controls. Tooltip labels appear on hover and keyboard focus.",
+      "html": "<aside class=\"ds-rail\" aria-label=\"Ruang keluarga\"><button type=\"button\" aria-label=\"Tambah anak\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button><span class=\"ds-rail-tooltip\" role=\"tooltip\">Tambah anak</span></aside>",
+      "css": ".ds-rail{display:grid;justify-items:center;gap:.5rem;width:5.75rem;padding:1.35rem .85rem;background:var(--ink,#2a2f5a);color:var(--paper,#fff6e8)}.ds-rail button{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem;border:1px solid #a8a3c0;border-radius:.8rem;background:transparent;color:inherit}.ds-rail svg{width:1.35rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}.ds-rail{position:relative}.ds-rail-tooltip{display:none;position:absolute;top:50%;left:100%;margin-inline-start:.4rem;transform:translateY(-50%);width:max-content;max-width:20rem;padding:.35rem .65rem;border:1px solid white;border-radius:.35rem;background:var(--ink,#2a2f5a);color:var(--paper,#fff6e8);font-weight:750}.ds-rail:hover .ds-rail-tooltip,.ds-rail:focus-within .ds-rail-tooltip{display:block}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Passive status for the selected family or current device.",
+      "html": "<span class=\"ds-status-chip\">Terpilih</span> <span class=\"ds-status-chip\">Perangkat ini</span>",
+      "css": ".ds-status-chip{display:inline-block;padding:.16rem .65rem;border-radius:2rem;background:var(--lilac,#ede4ff);color:var(--ribbon-tone,#7045a6);font-weight:800}"
+    },
+    {
+      "name": "Add-Child Dialog",
+      "kind": "custom",
+      "refersTo": "child-dialog",
+      "description": "Labelled native dialog in a keylined paper sheet with an ink backdrop.",
+      "html": "<dialog open class=\"ds-child-dialog\" aria-labelledby=\"ds-child-title\"><h2 id=\"ds-child-title\">Tambah anak</h2><label>Nama panggilan <input></label></dialog>",
+      "css": ".ds-child-dialog{width:min(30rem,calc(100% - 2rem));padding:clamp(.9rem,2vw,1.65rem);border:2px solid white;border-radius:1.5rem;background:var(--sheet,#fffdf8);color:var(--ink,#2a2f5a);box-shadow:0 5px 18px #2a2f5a13}.ds-child-dialog::backdrop{background:#2a2f5a99}"
+    },
+    {
+      "name": "Bottom Tabs",
+      "kind": "nav",
+      "refersTo": "bottom-tabs",
+      "description": "Three equal mobile destinations with icons above labels, a lilac active tab and safe-area padding.",
+      "html": "<nav class=\"ds-bottom-tabs\" aria-label=\"Navigasi utama\"><a href=\"/\" aria-current=\"page\">Catatan</a><a href=\"/keluarga\">Keluarga</a><a href=\"/akun\">Akun</a></nav>",
+      "css": ".ds-bottom-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.4rem .75rem calc(.4rem + env(safe-area-inset-bottom));background:var(--ink,#2a2f5a)}.ds-bottom-tabs a{display:grid;place-items:center;min-height:3.25rem;border-radius:.8rem;color:var(--paper,#fff6e8);text-decoration:none;font-weight:850}.ds-bottom-tabs a[aria-current=page]{background:var(--lilac,#ede4ff);color:var(--ink,#2a2f5a);border:1px solid white}"
+    },
+    {
+      "name": "Invitation Banner",
+      "kind": "custom",
+      "refersTo": "invitation-banner",
+      "description": "Lilac notice with a white keyline and a pink accept action. The action wraps on narrow screens.",
+      "html": "<form class=\"ds-invite\"><p>Kamu membuka tautan undangan keluarga.</p><button type=\"submit\">Terima undangan</button></form>",
+      "css": ".ds-invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 1rem;border:2px solid white;border-radius:.8rem;background:var(--lilac,#ede4ff);color:var(--ink,#2a2f5a)}.ds-invite p{margin:0}.ds-invite button{min-height:2.75rem;padding:.5rem .9rem;border:1px solid transparent;border-radius:.8rem;background:var(--pink,#ff6ba7);color:inherit;font-weight:850}"
     }
   ],
   "narrative": {
@@ -509,7 +562,7 @@
       "Code-drawn rounded animal faces (six, inline SVG), never presented as photos.",
       "Rounded bubble display type for names and headings; rounded body type at 16px; tabular figures everywhere.",
       "Numbered ribbon tabs for milestones, filled, outlined or greyscale by status.",
-      "One small settle-bounce, and nothing else that moves."
+      "One small settle bounce and a short sidebar width transition."
     ],
     "rules": [
       {
@@ -550,7 +603,7 @@
       "Do use Baloo 2 at weight 800 for names and headings, and Nunito at 16px or larger with tabular figures for everything else.",
       "Do draw characters as code-drawn inline SVG animal faces, assigned deterministically, and present them as characters, not photos.",
       "Do keep the WHO curves in Reference Slate (median solid, ±2 SD dashed) so the child's ribbon line is the only colour on the chart.",
-      "Do limit motion to the settle bounce, gated on `prefers-reduced-motion`."
+      "Do gate the settle bounce and sidebar width transition on `prefers-reduced-motion`."
     ],
     "donts": [
       "Don't return to a white-card SaaS dashboard with a single blue accent.",

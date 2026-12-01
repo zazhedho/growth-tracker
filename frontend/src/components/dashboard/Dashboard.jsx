@@ -1,28 +1,36 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import useSession from "../../hooks/useSession";
-import AccountPanel from "../auth/AccountPanel";
+import { invitationFromHash } from "../../utils/navigation";
 import AuthForm from "../auth/AuthForm";
 import Brand from "../common/Brand";
 import Workspace from "./Workspace";
 
 const invitationKey = "growth-invitation";
 
-export default function Dashboard({ nonce }) {
+export default function Dashboard({ nonce, children }) {
   const { signedIn, api, authenticate, authenticateGoogle, changePassword, logout } = useSession();
+  const pathname = usePathname();
+  // Google needs the CSP of the original document, even after client-side navigation.
+  const [documentPath] = useState(pathname);
   const [invitation, setInvitation] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    const linked = new URLSearchParams(location.hash.slice(1)).get("undangan");
-    if (linked) {
-      sessionStorage.setItem(invitationKey, linked);
-      history.replaceState(null, "", location.pathname + location.search);
+    function loadInvitation() {
+      const linked = invitationFromHash(location.hash);
+      if (linked) {
+        sessionStorage.setItem(invitationKey, linked);
+        history.replaceState(history.state, "", location.pathname + location.search);
+      }
+      setInvitation(sessionStorage.getItem(invitationKey));
     }
-    setInvitation(sessionStorage.getItem(invitationKey));
+    loadInvitation();
+    window.addEventListener("hashchange", loadInvitation);
+    return () => window.removeEventListener("hashchange", loadInvitation);
   }, []);
 
   const onError = useCallback((error) => {
@@ -39,7 +47,6 @@ export default function Dashboard({ nonce }) {
     } catch (error) {
       onError(error);
     } finally {
-      setAccountOpen(false);
       setLoggingOut(false);
     }
   }
@@ -50,32 +57,23 @@ export default function Dashboard({ nonce }) {
     </p>
   );
 
+  if (signedIn) {
+    return <Workspace {...{ api, changePassword, invitation, status, onError, notify, signOut, loggingOut }} onInvitationAccepted={() => {
+      sessionStorage.removeItem(invitationKey);
+      setInvitation(null);
+    }}>{children}</Workspace>;
+  }
+
   return (
     <>
-      {!signedIn && <header className="site-header">
-        <Brand />
-      </header>}
-      <main className={signedIn ? "signed-main" : "public-main"}>
-        {!signedIn && status}
+      <header className="site-header"><Brand /></header>
+      <main className="public-main">
+        {status}
         {signedIn === null && <p role="status">Memuat Catatan Tumbuh…</p>}
-        {signedIn === false && <AuthForm nonce={nonce} authenticate={async (data, signup) => {
+        {signedIn === false && <AuthForm nonce={nonce} google={pathname === "/" && documentPath === "/"} authenticate={async (data, signup) => {
           notify(null);
           await authenticate(data, signup);
         }} {...{ authenticateGoogle, onError }} clearNotice={() => notify(null)} />}
-        {signedIn && <Workspace {...{ api, invitation, status }} accountControls={
-          <>
-            <button type="button" className="quiet" aria-pressed={accountOpen} onClick={() => {
-              notify(null);
-              setAccountOpen(!accountOpen);
-            }}>{accountOpen ? "Kembali ke catatan" : "Profil & keamanan"}</button>
-            <button type="button" className="quiet" disabled={loggingOut} onClick={signOut}>
-              {loggingOut ? "Sedang keluar…" : "Keluar"}
-            </button>
-          </>
-        } account={accountOpen && <AccountPanel {...{ api, changePassword, onError, notify }} />} onInvitationAccepted={() => {
-          sessionStorage.removeItem(invitationKey);
-          setInvitation(null);
-        }} onError={onError} notify={notify} />}
       </main>
     </>
   );
