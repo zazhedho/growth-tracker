@@ -8,6 +8,6 @@ import (
 )
 
 type Service interface {
-	ListChildren(context.Context, string, string) ([]domainchild.Child, error)
+	ListChildren(context.Context, domainchild.Actor, string) ([]domainchild.Child, error)
 	CreateChild(context.Context, string, string, dtochild.CreateInput) (domainchild.Child, error)
 }
