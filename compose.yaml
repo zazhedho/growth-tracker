@@ -34,3 +34,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  default:
+    # Pinned so the host Postgres pg_hba rule (hostssl ... 172.22.0.0/16) stays valid.
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
