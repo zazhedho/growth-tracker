@@ -35,16 +35,17 @@ export function MeasurementEditor({ child, timezone, record, onSave, onCancel, o
 }
 
 export function MeasurementHistory({ records, onEdit }) {
+  const newestFirst = [...records].reverse();
   return (
     <details className="history">
       <DisclosureSummary>Riwayat pengukuran</DisclosureSummary>
-      {records.length === 0 ? <p>Belum ada pengukuran.</p> : (
+      {records.length === 0 ? <p>Belum ada pengukuran.</p> : <>
         <section className="table-wrap" aria-label="Tabel riwayat pengukuran">
           <table>
             <thead><tr><th scope="col">Tanggal</th><th scope="col">Berat (kg)</th><th scope="col">Panjang (cm)</th>
               <th scope="col">Lingkar kepala (cm)</th><th scope="col">Tindakan</th></tr></thead>
             <tbody>
-              {[...records].reverse().map((record) => (
+              {newestFirst.map((record) => (
                 <tr key={record.id}>
                   <td>{formatDate.format(new Date(record.measured_on))}</td>
                   {Object.keys(metrics).map((field) => (
@@ -56,7 +57,25 @@ export function MeasurementHistory({ records, onEdit }) {
             </tbody>
           </table>
         </section>
-      )}
+        <ul className="history-cards" role="list">
+          {newestFirst.map((record) => (
+            <li key={record.id}>
+              <div className="history-card-header">
+                <time dateTime={dateValue(record.measured_on)}>{formatDate.format(new Date(record.measured_on))}</time>
+                <button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button>
+              </div>
+              <dl>
+                {Object.entries(metrics).map(([field, metric]) => (
+                  <div key={field}>
+                    <dt>{metric.tab}</dt>
+                    <dd>{record[field] == null ? "—" : `${formatNumber.format(record[field])} ${metric.unit}`}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+      </>}
     </details>
   );
 }

@@ -49,7 +49,8 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
       <p className="chart-legend">
         <span className="legend-item"><span className="key" aria-hidden="true" />Pengukuran anak</span>
         {standard && <span className="legend-item"><span className="key who-key" aria-hidden="true" />{" "}
-          Rujukan WHO (−2 SD, median, +2 SD)
+          <span className="who-legend-full">Rujukan WHO (−2 SD, median, +2 SD)</span>
+          <span className="mobile-copy" aria-hidden="true">Rujukan WHO (±2 SD)</span>
         </span>}
       </p>
       {curves === null && <p className="muted">Kurva rujukan belum bisa dimuat.</p>}
