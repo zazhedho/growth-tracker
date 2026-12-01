@@ -1,7 +1,7 @@
 import { useContext, useId, useState } from "react";
 import { FormErrors } from "./ActionForm";
 
-export default function Field({ label, type, name, children, ...props }) {
+export default function Field({ label, labelAction, type, name, children, ...props }) {
   const id = useId();
   const message = useContext(FormErrors)[name];
   const [visible, setVisible] = useState(false);
@@ -23,9 +23,11 @@ export default function Field({ label, type, name, children, ...props }) {
     </div>
   ) : <input {...attributes} type={type} />;
 
+  const fieldLabel = <label htmlFor={id}>{label}</label>;
+
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      {labelAction ? <div className="field-label-row">{fieldLabel}{labelAction}</div> : fieldLabel}
       {children ? <select {...attributes}>{children}</select> : input}
       {message && <p id={id + "-error"} className="field-error" role="alert">{message}</p>}
     </div>
