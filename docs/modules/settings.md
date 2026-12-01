@@ -16,7 +16,9 @@ or route-specific error responses.
 ### Response shape
 
 The JSON response has `log_id`, `code` (200), `status` (true), `message` (`OK`) and a `data` object
-such as `{"timezone":"Asia/Jakarta"}`.
+such as `{"timezone":"Asia/Jakarta","sessions":true}`. `sessions` is true only when Redis is configured,
+because authkit mounts the session routes (`/user/sessions`, `/user/session/:id`, `/user/sessions/revoke-others`)
+only with Redis. The dashboard hides the active-devices list when it is false.
 
 ## Environment variables
 

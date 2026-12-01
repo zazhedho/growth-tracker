@@ -13,9 +13,15 @@ export function dateValue(value) {
   return value.slice(0, 10);
 }
 
-export function ageInMonths(birth, measured) {
+const dayMs = 86400000;
+const formatBirth = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
+
+function wholeMonths(birth, measured) {
   const from = new Date(dateValue(birth) + "T00:00:00Z");
   const to = new Date(dateValue(measured) + "T00:00:00Z");
+  // Monthly anniversaries clamp to the last day of shorter months.
   const anchor = (offset) => {
     const target = new Date(from);
     target.setUTCDate(1);
@@ -27,6 +33,25 @@ export function ageInMonths(birth, measured) {
   };
   let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
   if (anchor(months) > to) months--;
-  const start = anchor(months);
-  return months + (to - start) / (anchor(months + 1) - start);
+  return { months, to, start: anchor(months), next: anchor(months + 1) };
+}
+
+export function ageInMonths(birth, measured) {
+  const { months, to, start, next } = wholeMonths(birth, measured);
+  return months + (to - start) / (next - start);
+}
+
+export function formatAge(birth, today, { short = false } = {}) {
+  const { months, to, start } = wholeMonths(birth, today);
+  const days = Math.round((to - start) / dayMs);
+  const units = short ? ["thn", "bln", "mgg", "hr"] : ["tahun", "bulan", "minggu", "hari"];
+  const parts = [Math.floor(months / 12), months % 12, Math.floor(days / 7), days % 7]
+    .map((value, i) => [value, units[i]]).filter(([value]) => value > 0)
+    .map(([value, unit]) => `${value} ${unit}`);
+  if (!parts.length) return "Baru lahir";
+  return (short ? parts.slice(0, 2) : parts).join(" ");
+}
+
+export function formatBirthDate(value) {
+  return formatBirth.format(new Date(dateValue(value) + "T00:00:00Z"));
 }

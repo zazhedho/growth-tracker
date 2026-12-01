@@ -9,21 +9,26 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func TestGetReturnsTimezone(t *testing.T) {
-	rec := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(rec)
-	New("Asia/Makassar").Get(ctx)
+func TestGetReturnsTimezoneAndSessionSupport(t *testing.T) {
+	for _, sessions := range []bool{true, false} {
+		rec := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(rec)
+		New("Asia/Makassar", sessions).Get(ctx)
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("settings = %d, want 200", rec.Code)
-	}
-	var response struct {
-		Data map[string]string `json:"data"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
-		t.Fatal(err)
-	}
-	if len(response.Data) != 1 || response.Data["timezone"] != "Asia/Makassar" {
-		t.Errorf("settings data = %v, want only timezone Asia/Makassar", response.Data)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("settings = %d, want 200", rec.Code)
+		}
+		var response struct {
+			Data struct {
+				Timezone string `json:"timezone"`
+				Sessions bool   `json:"sessions"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+			t.Fatal(err)
+		}
+		if response.Data.Timezone != "Asia/Makassar" || response.Data.Sessions != sessions {
+			t.Errorf("settings data = %+v, want timezone Asia/Makassar and sessions %v", response.Data, sessions)
+		}
 	}
 }

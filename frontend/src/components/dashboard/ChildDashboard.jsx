@@ -1,17 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import { ageInMonths, todayIn } from "../../utils/dates";
-import { metrics } from "../../utils/measurements";
+import { ageInMonths, formatAge, formatBirthDate, formatDate, todayIn } from "../../utils/dates";
+import { characterFor } from "../../utils/characters";
+import { growthNote, metrics } from "../../utils/measurements";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
 import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
 
 export default function ChildDashboard({ child, timezone, api, onError, notify }) {
   const [data, setData] = useState(null);
+  const [curves, setCurves] = useState(undefined);
   const [editing, setEditing] = useState(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const recordButton = useRef(null);
   const path = "/children/" + child.id;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/who-curves.json", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`WHO curves request failed (${response.status})`);
+        return response.json();
+      }).then(setCurves).catch(() => {
+        if (!controller.signal.aborted) setCurves(null);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,27 +67,47 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
     notify("Catatan perkembangan disimpan.");
   }
 
-  const age = Math.floor(ageInMonths(child.birth_date, todayIn(timezone)));
+  const character = characterFor(child.id);
+  const latest = data?.records.at(-1);
+  const note = growthNote(child, latest, curves);
+  const today = todayIn(timezone);
+  const age = formatAge(child.birth_date, today);
   return (
-    <article className="child-panel">
+    <article className={`child-panel ribbon-${character.ribbon}`}>
       <div className="child-header">
-        <div><h1>{child.name}</h1><p className="child-age">{age <= 0 ? "Belum 1 bulan" : `${age} bulan`}</p></div>
+        <div className="child-heading">
+          <h1 className="name-plate">{child.name}</h1>
+          <div className="child-meta">
+            <span className="chip">Lahir {formatBirthDate(child.birth_date)}</span>
+            <span>{age}</span>
+          </div>
+          {latest ? <p className="growth-note">
+            {note || (curves !== undefined && "Perbandingan WHO belum tersedia.")}
+            <time className="muted" dateTime={latest.measured_on.slice(0, 10)}>
+              {formatDate.format(new Date(latest.measured_on))}
+            </time>
+          </p> : data && <p className="muted">Belum ada pengukuran.</p>}
+        </div>
         {data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}
       </div>
       {!data && (loadFailed ? <button type="button" onClick={() => {
         notify(null);
         setLoadFailed(false);
         setAttempt(attempt + 1);
-      }}>Muat ulang catatan</button> : <p role="status">Memuat catatan anak…</p>)}
+      }}>Muat ulang catatan</button> : <output className="status-text">Memuat catatan anak…</output>)}
       {data && (
         <>
-          <LatestMeasurements records={data.records} />
           {editing !== undefined && <MeasurementEditor key={editing?.id || "new"} {...{ child, timezone, onError }}
             record={editing} onSave={saveMeasurement} onCancel={closeEditor} />}
-          <GrowthChart child={child} records={data.records}>
-            <MeasurementHistory records={data.records} onEdit={setEditing} />
-          </GrowthChart>
-          <Milestones milestones={data.milestones} age={age} onSave={saveMilestone} onError={onError} />
+          <div className="growth-grid">
+            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} onError={onError} />
+            <section className="sheet reading-panel" aria-labelledby="latest-title">
+              <h2 id="latest-title">Ukuran terakhir</h2>
+              <LatestMeasurements records={data.records} />
+              <MeasurementHistory records={data.records} onEdit={setEditing} />
+            </section>
+          </div>
+          <Milestones milestones={data.milestones} age={ageInMonths(child.birth_date, today)} onSave={saveMilestone} onError={onError} />
         </>
       )}
     </article>

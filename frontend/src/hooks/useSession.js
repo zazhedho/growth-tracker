@@ -77,13 +77,26 @@ export default function useSession() {
     store(value);
   }
 
-  async function logout() {
+  async function authenticateGoogle(credential) {
+    const value = await api("/user/google/login", "POST", { id_token: credential }, false);
+    version.current++;
+    store(value);
+  }
+
+  const changePassword = useCallback(async (data) => {
+    const value = await api("/user/change/password", "PUT", data);
+    version.current++;
+    refreshing.current = null;
+    store(value);
+  }, [api, store]);
+
+  const logout = useCallback(async () => {
     try {
       await api("/user/logout", "POST", { refresh_token: session.current?.refresh_token });
     } finally {
       clear();
     }
-  }
+  }, [api, clear]);
 
-  return { signedIn, api, authenticate, logout };
+  return { signedIn, api, authenticate, authenticateGoogle, changePassword, logout };
 }

@@ -1,81 +1,141 @@
-import { useEffect, useRef, useState } from "react";
-import { todayIn } from "../../utils/dates";
-import ActionForm from "../common/ActionForm";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
+import { formatAge, formatDate, todayIn } from "../../utils/dates";
+import { characterFor } from "../../utils/characters";
+import { navigationItems } from "../../utils/navigation";
+import AnimalFace from "../common/AnimalFace";
+import Brand from "../common/Brand";
+import NavigationIcon from "./NavigationIcon";
 
-export default function FamilySidebar({ api, families, family, children, child, timezone, invitation, onError,
-  notify, createFamily, acceptInvitation, createChild, onSelectFamily, onSelectChild }) {
-  const [inviteLink, setInviteLink] = useState("");
-  const inviteField = useRef(null);
+export default function FamilySidebar({ families, family, children, child, timezone, onSelectFamily, onSelectChild,
+  collapsed, toggleSidebar, openAddChild, signOut, loggingOut, addChildButton }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const today = timezone && todayIn(timezone);
+  const toggleLabel = collapsed ? "Perluas bilah samping" : "Ciutkan bilah samping";
+  const logoutLabel = loggingOut ? "Sedang keluar…" : "Keluar";
+  const sidebar = useRef(null);
+  const tooltip = useRef(null);
+  const [hovered, setHovered] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const anchor = hovered || focused;
 
-  useEffect(() => {
-    if (inviteLink) inviteField.current?.focus();
-  }, [inviteLink]);
-
-  async function createInvitation() {
-    const invite = await api("/families/" + family.id + "/invitations", "POST");
-    setInviteLink(location.origin + "/#undangan=" + encodeURIComponent(invite.token));
-    notify(null);
-  }
-
-  async function copyInvitation() {
-    inviteField.current.select();
-    try {
-      await navigator.clipboard.writeText(inviteLink);
-      notify("Tautan disalin.");
-    } catch {
-      notify("Salin tautan yang dipilih.");
+  useLayoutEffect(() => {
+    if (!collapsed || !anchor) return;
+    if (!anchor.isConnected) {
+      setHovered(null);
+      setFocused(null);
+      return;
     }
-  }
+    const rail = sidebar.current;
+    const tip = tooltip.current;
+    function placeTooltip() {
+      const railBox = rail.getBoundingClientRect();
+      const box = anchor.getBoundingClientRect();
+      const center = box.top + box.height / 2;
+      tip.style.top = center + "px";
+      tip.style.left = railBox.right + "px";
+      tip.style.setProperty("--tooltip-bridge", Math.max(0, railBox.right - box.right) + 1 + "px");
+      tip.style.visibility = center >= railBox.top && center <= railBox.bottom ? "" : "hidden";
+    }
+    function dismiss(event) {
+      if (event.key !== "Escape") return;
+      setHovered(null);
+      setFocused(null);
+    }
+    placeTooltip();
+    const observer = new ResizeObserver(placeTooltip);
+    observer.observe(rail);
+    rail.addEventListener("scroll", placeTooltip);
+    window.addEventListener("resize", placeTooltip);
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      observer.disconnect();
+      rail.removeEventListener("scroll", placeTooltip);
+      window.removeEventListener("resize", placeTooltip);
+      window.removeEventListener("keydown", dismiss);
+    };
+  }, [collapsed, anchor, children, pathname, logoutLabel]);
 
   return (
-    <aside className="sidebar" aria-label="Keluarga dan anak">
-      <h2>Keluarga</h2>
-      {family && <label>Ruang keluarga
-        <select value={family.id} onChange={(event) => onSelectFamily(event.target.value)}>
-          {families.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </select>
-      </label>}
-      <details id="new-family">
-        <summary>Buat keluarga</summary>
-        <ActionForm className="compact" action={createFamily} onError={onError} submitLabel="Buat keluarga" closeDetails>
-          <label>Nama keluarga<input name="name" maxLength={80} required /></label>
-        </ActionForm>
-      </details>
-      {family?.role === "owner" && <details id="invite-actions">
-        <summary>Undang anggota</summary>
-        <ActionForm className="compact" action={createInvitation} onError={onError}
-          submitLabel="Buat tautan" submitClass="secondary">
-          <p>Tautan berlaku 3 hari dan bisa dipakai sekali.</p>
-        </ActionForm>
-        {inviteLink && <div className="compact">
-          <label>Tautan undangan<input ref={inviteField} readOnly value={inviteLink} /></label>
-          <button type="button" className="secondary" onClick={copyInvitation}>Salin tautan</button>
-        </div>}
-      </details>}
-      {invitation && <ActionForm className="compact" action={acceptInvitation} onError={onError} submitLabel="Terima undangan">
-        <p>Kamu membuka tautan undangan keluarga.</p>
-      </ActionForm>}
-      {family && <div className="children-panel">
-        {child && <label>Profil anak
-          <select value={child.id} onChange={(event) => onSelectChild(event.target.value)}>
-            {children.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+    <aside ref={sidebar} className="sidebar" aria-label="Ruang keluarga" data-compact={pathname !== "/"}
+      onPointerOver={(event) => {
+        if (event.pointerType === "touch" || event.target.closest(".rail-tooltip")) return;
+        setHovered(event.target.closest("a[aria-label], button[aria-label]"));
+      }} onPointerLeave={() => setHovered(null)}
+      onFocus={(event) => {
+        const control = event.target.closest("a:focus-visible[aria-label], button:focus-visible[aria-label]");
+        if (control) setHovered(null);
+        setFocused(control);
+      }}
+      onBlur={() => setFocused(null)}>
+      <div className="sidebar-heading">
+        <Brand workspace />
+        <button type="button" className="sidebar-control sidebar-toggle" aria-label={toggleLabel}
+          aria-expanded={!collapsed} aria-controls="sidebar-navigation" onClick={() => {
+            setHovered(null);
+            setFocused(null);
+            toggleSidebar();
+          }}>
+          <NavigationIcon icon={collapsed ? "expand" : "collapse"} />
+        </button>
+      </div>
+      <div className="sidebar-navigation" id="sidebar-navigation">
+        {family && <label className="family-choice">
+          <span>Ruang keluarga</span>
+          <select value={family.id} onChange={(event) => onSelectFamily(event.target.value)}>
+            {families.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </select>
         </label>}
-        {children && <details id="new-child">
-          <summary>Tambah anak</summary>
-          <ActionForm className="compact" action={createChild} onError={onError} submitLabel="Simpan profil" closeDetails>
-            <label>Nama panggilan<input name="name" maxLength={80} required /></label>
-            <label>Tanggal lahir<input name="birth_date" type="date" max={todayIn(timezone)} required /></label>
-            <label>Jenis kelamin
-              <select name="sex" required defaultValue="">
-                <option value="">Pilih</option>
-                <option value="F">Perempuan</option>
-                <option value="M">Laki-laki</option>
-              </select>
-            </label>
-          </ActionForm>
-        </details>}
-      </div>}
+        {family && children && <section className="children-panel" aria-label="Profil anak">
+          {children.length > 0 && <h2>Profil anak</h2>}
+          {children.length > 0 && <ul className="character-strip">
+            {children.map((entry) => {
+              const character = characterFor(entry.id);
+              const age = formatAge(entry.birth_date, today, { short: true });
+              return (
+                <li key={entry.id}>
+                  <button className={`character-card ribbon-${character.ribbon}`} type="button"
+                    aria-label={entry.name} aria-pressed={entry.id === child?.id} onClick={() => {
+                      onSelectChild(entry.id);
+                      if (pathname !== "/") router.push("/");
+                    }}>
+                    <span className="character-portrait"><AnimalFace animal={character.animal} /></span>
+                    <span className="character-details">
+                      <strong className="name-plate">{entry.name}</strong>
+                      <span className="chip">{age}</span>
+                      <span className="character-birthday">{formatDate.format(new Date(entry.birth_date))}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>}
+          <button ref={addChildButton} type="button" className="sidebar-control add-child"
+            aria-label="Tambah anak" aria-haspopup="dialog" onClick={openAddChild}>
+            <NavigationIcon icon="plus" />
+            <span className="sidebar-label">Tambah anak</span>
+          </button>
+        </section>}
+        <nav className="workspace-nav" aria-label="Navigasi utama">
+          {navigationItems.map(({ href, label, icon }) => (
+            <Link key={href} href={href} className="sidebar-control" aria-label={label}
+              aria-current={pathname === href ? "page" : undefined}>
+              <NavigationIcon icon={icon} />
+              <span className="sidebar-label">{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <button type="button" className="sidebar-control sidebar-logout" aria-label={logoutLabel}
+        disabled={loggingOut} onClick={signOut}>
+        <NavigationIcon icon="logout" />
+        <span className="sidebar-label">{logoutLabel}</span>
+      </button>
+      {collapsed && anchor?.isConnected && <span ref={tooltip} className="rail-tooltip" role="tooltip">
+        {anchor.matches(".sidebar-logout") ? logoutLabel : anchor.getAttribute("aria-label")}
+      </span>}
     </aside>
   );
 }

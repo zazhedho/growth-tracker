@@ -51,3 +51,6 @@ temp/
 # Local agent working files
 .superpowers/
 docs/superpowers/
+
+# Impeccable: downloaded catalog reference images (local craft-bar only)
+.impeccable/reference/

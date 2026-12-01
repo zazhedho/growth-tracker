@@ -1,13 +1,33 @@
-import { useEffect, useState } from "react";
+"use client";
+
+import Link from "next/link";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { readPreference, writePreference } from "../../utils/navigation";
+import AccountPanel from "../auth/AccountPanel";
+import ActionForm from "../common/ActionForm";
+import AddChildDialog from "./AddChildDialog";
 import ChildDashboard from "./ChildDashboard";
+import FamilyPanel from "./FamilyPanel";
 import FamilySidebar from "./FamilySidebar";
 
-export default function Workspace({ api, invitation, onInvitationAccepted, onError, notify }) {
+const WorkspaceContext = createContext(null);
+const sidebarKey = "growth-sidebar";
+const familyKey = "growth-family";
+
+export default function Workspace({ api, changePassword, invitation, onInvitationAccepted, onError, notify, status,
+  signOut, loggingOut, children: page }) {
+  const [collapsed, setCollapsed] = useState(() => readPreference(window, "localStorage", sidebarKey) === "collapsed");
   const [families, setFamilies] = useState(null);
-  const [selectedFamily, setSelectedFamily] = useState("");
+  const [selectedFamily, setSelectedFamily] = useState(() => readPreference(window, "sessionStorage", familyKey));
   const [timezone, setTimezone] = useState(null);
+  const [sessionsEnabled, setSessionsEnabled] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [childLoad, setChildLoad] = useState(null);
+  const [childAttempt, setChildAttempt] = useState(0);
+  const [selectedChildren, setSelectedChildren] = useState({});
+  const [dialogTrigger, setDialogTrigger] = useState(null);
+  const addChildButton = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -15,6 +35,7 @@ export default function Workspace({ api, invitation, onInvitationAccepted, onErr
       .then(([entries, settings]) => {
         if (!active) return;
         setTimezone(settings.timezone);
+        setSessionsEnabled(Boolean(settings.sessions));
         setFamilies(entries);
         setLoadFailed(false);
       }).catch((error) => {
@@ -26,86 +47,150 @@ export default function Workspace({ api, invitation, onInvitationAccepted, onErr
   }, [api, attempt, onError]);
 
   const family = families?.find((entry) => entry.id === selectedFamily) || families?.[0];
+  const familyId = family?.id;
+  const childKey = "growth-child-" + familyId;
+  const childLoadForFamily = childLoad?.familyId === familyId ? childLoad : null;
+  const children = childLoadForFamily?.entries;
+  const selectedChild = selectedChildren[familyId] ?? (familyId && readPreference(window, "sessionStorage", childKey));
+  const child = children?.find((entry) => entry.id === selectedChild) || children?.[0];
 
-  if (!families || !timezone) {
-    return loadFailed
-      ? <button type="button" onClick={() => { notify(null); setLoadFailed(false); setAttempt(attempt + 1); }}>Coba lagi</button>
-      : <p role="status">Memuat ruang keluarga…</p>;
+  useEffect(() => {
+    if (!familyId) return;
+    let active = true;
+    api("/families/" + familyId + "/children")
+      .then((entries) => { if (active) setChildLoad({ familyId, entries }); })
+      .catch((error) => {
+        if (!active || error.name === "AbortError") return;
+        setChildLoad({ familyId, failed: true });
+        onError(error);
+      });
+    return () => { active = false; };
+  }, [api, familyId, childAttempt, onError]);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    writePreference(window, "localStorage", sidebarKey, next ? "collapsed" : "expanded");
   }
 
-  async function createFamily(data) {
+  const onSelectFamily = useCallback((id) => {
+    if (id !== familyId) {
+      setChildLoad(null);
+      setSelectedFamily(id);
+    }
+    writePreference(window, "sessionStorage", familyKey, id);
+  }, [familyId]);
+
+  function onSelectChild(id) {
+    setSelectedChildren((current) => ({ ...current, [familyId]: id }));
+    writePreference(window, "sessionStorage", childKey, id);
+  }
+
+  const retryFamilies = useCallback(() => {
+    notify(null);
+    setLoadFailed(false);
+    setAttempt((current) => current + 1);
+  }, [notify]);
+
+  const retryChildren = useCallback(() => {
+    notify(null);
+    setChildLoad(null);
+    setChildAttempt((current) => current + 1);
+  }, [notify]);
+
+  const createFamily = useCallback(async (data) => {
     const created = await api("/families", "POST", data);
     setFamilies((entries) => [...entries, created]);
-    setSelectedFamily(created.id);
+    onSelectFamily(created.id);
     notify(null);
-  }
+  }, [api, notify, onSelectFamily]);
 
   async function acceptInvitation() {
     const joined = await api("/family-invitations/accept", "POST", { token: invitation });
     onInvitationAccepted();
     setFamilies(await api("/families"));
-    setSelectedFamily(joined.family_id);
+    onSelectFamily(joined.family_id);
     notify("Berhasil bergabung ke keluarga.");
   }
 
+  async function createChild(data) {
+    const created = await api("/families/" + familyId + "/children", "POST", data);
+    setChildLoad((current) => current?.familyId === familyId && current.entries
+      ? { familyId, entries: [...current.entries.filter((entry) => entry.id !== created.id), created] }
+      : current);
+    onSelectChild(created.id);
+    notify(null);
+  }
+
+  const openAddChild = useCallback((event) => {
+    setDialogTrigger(event.currentTarget);
+  }, []);
+
+  function closeAddChild() {
+    const focusTarget = dialogTrigger?.isConnected ? dialogTrigger : addChildButton.current;
+    focusTarget?.focus();
+    setDialogTrigger(null);
+  }
+
+  const childLoadFailed = childLoadForFamily?.failed;
+  const workspace = useMemo(() => ({
+    api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
+    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild,
+  }), [api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
+    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild]);
+
   return (
-    <section id="workspace" className="workspace" aria-label="Catatan keluarga">
-      <FamilyWorkspace key={family?.id || ""} {...{
-        api, families, family, timezone, invitation, onError, notify, createFamily, acceptInvitation,
-      }} onSelectFamily={setSelectedFamily} />
+    <div id="workspace" className="workspace" data-collapsed={collapsed}>
+      <FamilySidebar {...{
+        families, family, children, child, timezone, onSelectFamily, onSelectChild, collapsed, toggleSidebar,
+        openAddChild, signOut, loggingOut, addChildButton,
+      }} />
+      <main className="workspace-content">
+        {status}
+        {families && invitation && <ActionForm className="invitation-banner" action={acceptInvitation} onError={onError}
+          submitLabel="Terima undangan">
+          <p>Kamu membuka tautan undangan keluarga.</p>
+        </ActionForm>}
+        <WorkspaceContext.Provider value={workspace}>{page}</WorkspaceContext.Provider>
+        {dialogTrigger && family && <AddChildDialog {...{ createChild, timezone, onError }} onClose={closeAddChild} />}
+      </main>
+    </div>
+  );
+}
+
+function FamilyLoading({ loadFailed, retryFamilies }) {
+  return loadFailed ? <button type="button" onClick={retryFamilies}>Coba lagi</button>
+    : <output className="status-text">Memuat ruang keluarga…</output>;
+}
+
+export function RecordsPage() {
+  const workspace = useContext(WorkspaceContext);
+  const { api, onError, notify, families, family, timezone, children, child, childLoadFailed, retryChildren, openAddChild } = workspace;
+  if (!families || !timezone) return <FamilyLoading {...workspace} />;
+  if (child) return <ChildDashboard key={child.id} {...{ child, timezone, api, onError, notify }} />;
+  return (
+    <section className="empty-panel">
+      <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
+      {family && !children && !childLoadFailed && <output className="status-text">Memuat profil anak…</output>}
+      {childLoadFailed && <button type="button" onClick={retryChildren}>Muat profil anak</button>}
+      {family && children?.length === 0 && <>
+        <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>
+        <button type="button" aria-haspopup="dialog" onClick={openAddChild}>Tambah anak</button>
+      </>}
+      {!family && <>
+        <p>Buat ruang keluarga atau terima undangan untuk mulai mencatat.</p>
+        <Link className="text-action" href="/keluarga">Buat keluarga</Link>
+      </>}
     </section>
   );
 }
 
-function FamilyWorkspace({ api, families, family, timezone, invitation, onError, notify,
-  createFamily, acceptInvitation, onSelectFamily }) {
-  const [children, setChildren] = useState(null);
-  const [selectedChild, setSelectedChild] = useState("");
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+export function FamilyPage() {
+  const workspace = useContext(WorkspaceContext);
+  return workspace.families ? <FamilyPanel {...workspace} /> : <FamilyLoading {...workspace} />;
+}
 
-  useEffect(() => {
-    if (!family) return;
-    let active = true;
-    api("/families/" + family.id + "/children")
-      .then((entries) => { if (active) setChildren(entries); })
-      .catch((error) => {
-        if (!active) return;
-        setLoadFailed(error.name !== "AbortError");
-        onError(error);
-      });
-    return () => { active = false; };
-  }, [api, family, attempt, onError]);
-
-  const child = children?.find((entry) => entry.id === selectedChild) || children?.[0];
-
-  async function createChild(data) {
-    const created = await api("/families/" + family.id + "/children", "POST", data);
-    setChildren((entries) => [...(entries || []), created]);
-    setSelectedChild(created.id);
-    notify(null);
-  }
-
-  return (
-    <>
-      <FamilySidebar {...{
-        api, families, family, children, child, timezone, invitation, onError, notify, createFamily,
-        acceptInvitation, createChild, onSelectFamily,
-      }} onSelectChild={setSelectedChild} />
-      {child && <ChildDashboard key={child.id} {...{ child, timezone, api, onError, notify }} />}
-      {!child && (
-        <section className="empty-panel">
-          <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
-          {family && !children && !loadFailed && <p role="status">Memuat profil anak…</p>}
-          {loadFailed && <button type="button" onClick={() => {
-            notify(null);
-            setLoadFailed(false);
-            setAttempt(attempt + 1);
-          }}>Muat profil anak</button>}
-          {family && children?.length === 0 && <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>}
-          {!family && <p>Buat ruang keluarga atau terima undangan untuk mulai mencatat.</p>}
-        </section>
-      )}
-    </>
-  );
+export function AccountPage() {
+  const { api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled } = useContext(WorkspaceContext);
+  return <AccountPanel {...{ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }} />;
 }

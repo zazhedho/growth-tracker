@@ -1,6 +1,8 @@
 import { formatDate, formatNumber, dateValue, todayIn } from "../../utils/dates";
 import { metrics } from "../../utils/measurements";
 import ActionForm from "../common/ActionForm";
+import DisclosureSummary from "../common/DisclosureSummary";
+import Field from "../common/Field";
 
 export function LatestMeasurements({ records }) {
   return (
@@ -18,17 +20,13 @@ export function MeasurementEditor({ child, timezone, record, onSave, onCancel, o
   return (
     <section className="sheet" aria-labelledby="measurement-title">
       <h2 id="measurement-title">{record ? "Koreksi pengukuran" : "Catat pengukuran"}</h2>
-      <ActionForm className="record-form" action={onSave} onError={onError} submitLabel="Simpan pengukuran"
+      <ActionForm className="record-form" action={onSave} onError={onError} submitLabel="Simpan pengukuran" requiredGroup={Object.keys(metrics)}
         actions={<button type="button" className="quiet" onClick={onCancel}>Batal</button>}>
-        <label>Tanggal ukur
-          <input name="measured_on" type="date" min={dateValue(child.birth_date)} max={today}
-            defaultValue={record ? dateValue(record.measured_on) : today} autoFocus required />
-        </label>
+        <Field label="Tanggal ukur" name="measured_on" type="date" min={dateValue(child.birth_date)} max={today}
+          defaultValue={record ? dateValue(record.measured_on) : today} autoFocus required />
         {Object.entries(metrics).map(([field, metric]) => (
-          <label key={field}>{metric.label} ({metric.unit})
-            <input name={field} type="number" min="0.01" max={metric.max} step="0.01"
-              inputMode="decimal" defaultValue={record?.[field] ?? ""} />
-          </label>
+          <Field key={field} label={`${metric.label} (${metric.unit})`} name={field} type="number"
+            min="0.01" max={metric.max} step="0.01" inputMode="decimal" defaultValue={record?.[field] ?? ""} />
         ))}
         <p>Isi setidaknya satu hasil ukur.</p>
       </ActionForm>
@@ -39,7 +37,7 @@ export function MeasurementEditor({ child, timezone, record, onSave, onCancel, o
 export function MeasurementHistory({ records, onEdit }) {
   return (
     <details className="history">
-      <summary>Riwayat pengukuran</summary>
+      <DisclosureSummary>Riwayat pengukuran</DisclosureSummary>
       {records.length === 0 ? <p>Belum ada pengukuran.</p> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Tabel riwayat pengukuran">
           <table>
