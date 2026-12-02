@@ -43,7 +43,7 @@ export default function AddChildDialog({ createChild, timezone, onClose, onError
         else onError(failure);
       }} submitLabel="Simpan profil"
         actions={<button type="button" className="secondary" onClick={() => dialog.current?.close()}>Batal</button>}>
-        <Field label="Nama panggilan" name="name" maxLength={80} required />
+        <Field label="Nama panggilan" name="name" trim maxLength={80} required />
         <Field label="Tanggal lahir" name="birth_date" type="date" max={todayIn(timezone)} required />
         <Field label="Jenis kelamin" name="sex" required defaultValue="">
           <option value="">Pilih</option>

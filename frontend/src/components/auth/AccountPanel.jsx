@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { profileUpdate } from "../../utils/profile";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
 import useConfirm from "../common/ConfirmDialog";
@@ -7,11 +8,15 @@ const deviceDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeS
 
 export default function AccountPanel({ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }) {
   const [profile, setProfile] = useState(null);
+  const [phone, setPhone] = useState(null);
+  const restoreProfileFocus = useRef(false);
   const [sessions, setSessions] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  const editingProfile = phone !== null;
+  const phoneChanged = editingProfile && Boolean(profileUpdate(profile, { phone }).phone);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +43,21 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
     });
     return () => { active = false; };
   }, [api, attempt, onError, sessionsEnabled]);
+
+  function closeProfile() {
+    restoreProfileFocus.current = true;
+    setPhone(null);
+  }
+
+  async function saveProfile(values) {
+    notify(null);
+    const data = profileUpdate(profile, values);
+    if (Object.keys(data).length) {
+      setProfile(await api("/user", { method: "PUT", data }));
+      notify("Profil diperbarui.");
+    }
+    closeProfile();
+  }
 
   async function removeSessions(id) {
     if (!await confirm(id ? {
@@ -72,15 +92,41 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           {loggingOut ? "Sedang keluar…" : "Keluar"}
         </button>
       </div>
-      <section className="sheet" aria-labelledby="profile-title">
-        <h2 id="profile-title">Profil</h2>
+      <section className="sheet account-sheet" aria-labelledby="profile-title">
+        <div className="section-header">
+          <h2 id="profile-title">Profil</h2>
+          {profile && !editingProfile && <button className="secondary" type="button"
+            ref={(button) => {
+              if (button && restoreProfileFocus.current) {
+                restoreProfileFocus.current = false;
+                button.focus();
+              }
+            }}
+            onClick={() => setPhone(profile.phone || "")}>
+            Ubah profil
+          </button>}
+        </div>
         {profile === null && <output className="status-text">Memuat profil…</output>}
         {profile === false && <p>Profil belum bisa dimuat.</p>}
-        {profile && <dl className="account-profile">
+        {profile && !editingProfile && <dl className="account-profile">
           <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
           <div><dt>Email</dt><dd>{profile.email || "Belum diisi"}</dd></div>
           <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
         </dl>}
+        {editingProfile && <ActionForm action={saveProfile} onError={onError} submitLabel="Simpan profil"
+          actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
+          <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
+            trim required minLength={3} maxLength={100} autoFocus />
+          <div className="field account-email">
+            <strong>Email</strong>
+            <p>{profile.email || "Belum diisi"}</p>
+            <p className="muted">Email digunakan untuk masuk dan tidak dapat diubah di sini.</p>
+          </div>
+          <Field label="Nomor telepon" name="phone" type="tel"
+            value={phone} onInput={(event) => setPhone(event.target.value)} />
+          {phoneChanged && <Field label="Kata sandi saat ini" name="current_password" type="password"
+            autoComplete="current-password" required maxLength={72} />}
+        </ActionForm>}
       </section>
       <section className="sheet account-sheet" aria-labelledby="password-title">
         <h2 id="password-title">Ubah kata sandi</h2>

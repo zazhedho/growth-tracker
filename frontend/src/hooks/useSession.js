@@ -67,7 +67,7 @@ export default function useSession() {
       clear();
       throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
     }
-    throw new Error(messageFor(path, result.status));
+    throw new Error(messageFor(path, result.status, result.error));
   }, [clear, store]);
 
   async function authenticate(data, signup) {

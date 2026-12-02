@@ -4,8 +4,10 @@ import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
 import AnimalFace from "../common/AnimalFace";
 import GoogleSignIn from "./GoogleSignIn";
-import { request } from "../../services/api";
+import { messageFor, request } from "../../services/api";
 import { authModeHref, parseAuthMode } from "../../utils/auth-mode";
+import { otpLength, otpPattern, sanitizeOTP } from "../../utils/form-validation";
+import { cooldownSeconds, registrationOTP, remainingSeconds } from "../../utils/registration-otp";
 
 const modeCopy = {
   login: { title: "Masuk", submitLabel: "Masuk" },
@@ -15,34 +17,129 @@ const modeCopy = {
 
 function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
   const [requested, setRequested] = useState(false);
+  const [cooldown, setCooldown] = useState(undefined);
+  const [draft, setDraft] = useState(null);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [deadlines, setDeadlines] = useState({});
+  const [now, setNow] = useState(0);
   const signup = mode === "daftar";
   const forgot = mode === "lupa";
+  const checkingStatus = signup && cooldown === undefined;
+  const needsOTP = signup && cooldown != null;
+  const seconds = verifying ? remainingSeconds(deadlines[draft.email.toLowerCase()] ?? 0, now) : 0;
+
+  useEffect(() => {
+    if (!signup) return;
+    let active = true;
+    void request("/user/register/status", "GET").catch(() => null).then((result) => {
+      if (active) setCooldown(registrationOTP(result));
+    });
+    return () => { active = false; };
+  }, [signup]);
+
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds, now]);
+
+  async function sendCode({ email, phone }) {
+    const key = email.toLowerCase();
+    const path = "/user/register/otp/send";
+    if (remainingSeconds(deadlines[key] ?? 0, Date.now())) throw new Error(messageFor(path, 429));
+    const result = await request(path, "POST", { email, phone });
+    if (result.ok || result.status === 429) {
+      const delay = Math.max(cooldown, cooldownSeconds(result.retryAfter));
+      const sentAt = Date.now();
+      setNow(sentAt);
+      setDeadlines((current) => ({ ...current, [key]: sentAt + delay * 1000 }));
+    }
+    if (!result.ok) throw new Error(messageFor(path, result.status, result.error));
+  }
 
   async function submit(data) {
     clearNotice();
     if (forgot) {
       await request("/user/forgot-password", "POST", data).catch(() => null);
       setRequested(true);
+    } else if (needsOTP) {
+      await sendCode(data);
+      setDraft(data);
+      setVerifying(true);
     } else {
       await authenticate(data, signup);
     }
+  }
+
+  async function resend() {
+    clearNotice();
+    setResending(true);
+    try {
+      await sendCode(draft);
+    } catch (error) {
+      onError(error);
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (verifying) {
+    return (
+      <OTPVerification {...{ draft, authenticate, onError, clearNotice, seconds, resending, resend }}
+        onChangeEmail={() => setVerifying(false)} />
+    );
   }
 
   if (requested) {
     return <output className="status-text">Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.</output>;
   }
 
+  return <AuthDetails {...{ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }} />;
+}
+
+function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, resending, resend, onChangeEmail }) {
+  const resendLabel = seconds ? `Kirim ulang kode (${seconds} detik)` : "Kirim ulang kode";
+
   return (
-    <ActionForm className="auth-fields" action={submit} onError={onError} submitLabel={modeCopy[mode].submitLabel}>
-      {signup && <Field label="Nama" name="name" autoComplete="name" required minLength={3} maxLength={100} />}
-      <Field label="Email" name="email" type="email" autoComplete={forgot ? "email" : "username"} required maxLength={100} />
-      {signup && <Field label="Nomor HP" name="phone" type="tel" autoComplete="tel" required minLength={9} maxLength={15} />}
+    <ActionForm className="auth-fields" onError={onError} submitLabel="Daftar" submitDisabled={resending}
+      action={async ({ otp_code }) => {
+        clearNotice();
+        await authenticate({ ...draft, otp_code }, true);
+      }}
+      actions={<>
+        <button type="button" className="secondary" disabled={seconds > 0 || resending} onClick={resend}>
+          {resending ? "Sedang mengirim…" : resendLabel}
+        </button>
+        <button type="button" className="quiet" disabled={resending} onClick={() => {
+          clearNotice();
+          onChangeEmail();
+        }}>Ubah email</button>
+      </>}>
+      <p className="status-text">Kode dikirim ke {draft.email}</p>
+      <Field label="Kode verifikasi" name="otp_code" inputMode="numeric" autoComplete="one-time-code"
+        pattern={otpPattern} maxLength={otpLength} sanitize={sanitizeOTP} required autoFocus />
+    </ActionForm>
+  );
+}
+
+function AuthDetails({ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }) {
+  const submitLabel = needsOTP ? "Kirim kode verifikasi" : modeCopy[mode].submitLabel;
+
+  return (
+    <ActionForm className="auth-fields" action={submit} onError={onError} submitDisabled={checkingStatus}
+      submitLabel={checkingStatus ? "Memuat pendaftaran…" : submitLabel}>
+      {signup && <Field label="Nama" name="name" autoComplete="name" defaultValue={draft?.name}
+        trim required minLength={3} maxLength={100} />}
+      <Field label="Email" name="email" type="email" autoComplete={forgot ? "email" : "username"}
+        defaultValue={draft?.email} autoFocus={Boolean(draft)} required maxLength={100} />
+      {signup && <Field label="Nomor HP" name="phone" type="tel" defaultValue={draft?.phone} required />}
       {!forgot && <Field label="Kata sandi" name="password" type="password" required
         labelAction={mode === "login" && (
           <button type="button" className="quiet" onClick={onForgot}>Lupa kata sandi?</button>
         )}
-        autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined}
-        maxLength={signup ? 64 : 72} />}
+        autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} maxLength={signup ? 64 : 72}
+        hint={signup ? "Minimal 8 karakter." : undefined} defaultValue={draft?.password} />}
     </ActionForm>
   );
 }

@@ -9,13 +9,39 @@ export async function request(path, method, data, token) {
     const payload = response.headers.get("Content-Type")?.includes("application/json") && response.status !== 204
       ? await response.json()
       : {};
-    return { status: response.status, ok: response.ok, data: payload.data };
+    return {
+      status: response.status, ok: response.ok, data: payload.data,
+      error: Array.isArray(payload.error) ? payload.error[0]?.message : payload.error,
+      retryAfter: response.headers.get("Retry-After"),
+    };
   } catch {
     throw new Error("Server belum bisa dihubungi. Coba lagi.");
   }
 }
 
-export function messageFor(path, status) {
+function registrationMessage(path, status, error) {
+  if (path === "/user/register" && status === 400) {
+    switch (error) {
+      case "invalid or expired OTP":
+        return "Kode verifikasi salah atau kedaluwarsa. Coba lagi atau minta kode baru.";
+      case "too many OTP attempts":
+        return "Terlalu banyak percobaan kode. Minta kode baru.";
+      case "otp_code is required":
+        return "Kode verifikasi diperlukan. Muat ulang halaman untuk meminta kode.";
+    }
+  }
+  if (path === "/user/register/otp/send") {
+    if (status === 429) return "Tunggu sebelum meminta kode verifikasi lagi.";
+    if (status === 400 && error === "registration OTP is disabled") {
+      return "Verifikasi email sedang dinonaktifkan. Muat ulang halaman untuk melanjutkan.";
+    }
+  }
+  return undefined;
+}
+
+export function messageFor(path, status, error) {
+  const registration = registrationMessage(path, status, error);
+  if (registration) return registration;
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }
@@ -24,6 +50,12 @@ export function messageFor(path, status) {
   }
   if (path === "/user/change/password" && status === 400) {
     return "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat.";
+  }
+  if (path === "/user" && status === 400) {
+    return "Periksa kembali isian profil dan kata sandi saat ini.";
+  }
+  if (path === "/user" && status === 409) {
+    return "Nomor telepon sudah terdaftar.";
   }
   if (path === "/user/google/login" && status === 401) {
     return "Google tidak dapat memverifikasi akun ini. Coba lagi.";
