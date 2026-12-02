@@ -58,26 +58,22 @@ func (s *Service) Record(ctx context.Context, userID, childID string, input dtoi
 }
 
 func (s *Service) Update(ctx context.Context, userID, childID, recordID string, input dtoimmunization.UpdateInput) (dtoimmunization.RecordView, error) {
-	child, err := s.children.FindChild(ctx, domainimmunization.Actor{UserID: userID}, childID)
+	state, err := s.load(ctx, domainimmunization.Actor{UserID: userID}, childID)
 	if err != nil {
 		return dtoimmunization.RecordView{}, err
 	}
-	records, _, err := s.repo.ChildState(ctx, childID)
-	if err != nil {
-		return dtoimmunization.RecordView{}, err
-	}
-	for _, record := range records {
+	for _, record := range state.records {
 		if record.ID == recordID {
-			return s.updateRecord(ctx, userID, childID, record, records, child.BirthDate, input)
+			return s.updateRecord(ctx, userID, childID, record, state, input)
 		}
 	}
 	return dtoimmunization.RecordView{}, domainimmunization.ErrNotFound
 }
 
-func (s *Service) updateRecord(ctx context.Context, userID, childID string, record domainimmunization.Record, records []domainimmunization.Record, birth time.Time, input dtoimmunization.UpdateInput) (dtoimmunization.RecordView, error) {
-	given, err := validateInput(input, dateOnly(birth), dateOnly(s.now()))
+func (s *Service) updateRecord(ctx context.Context, userID, childID string, record domainimmunization.Record, state childState, input dtoimmunization.UpdateInput) (dtoimmunization.RecordView, error) {
+	given, err := validateInput(input, state.birth, dateOnly(s.now()))
 	record.GivenOn = given
-	if err != nil || !inSeriesOrder(record, records) {
+	if err != nil || !inSeriesOrder(record, state.records) || !state.keepsAgeSeries(record) {
 		return dtoimmunization.RecordView{}, domainimmunization.ErrInvalid
 	}
 	updated, err := s.repo.UpdateRecord(ctx, userID, childID, record.ID, given, input.Place, input.Note)

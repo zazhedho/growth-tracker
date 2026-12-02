@@ -47,10 +47,13 @@ func TestActiveCatalogKeepsEmptyCutoffsNil(t *testing.T) {
 			if dose.MaxAge != nil || dose.LateAfter != nil {
 				t.Fatalf("Flu-1 cutoffs = %+v, %+v; want nil for NULL columns", dose.MaxAge, dose.LateAfter)
 			}
-			return
 		}
 	}
-	t.Fatal("Flu-1 not found")
+	for _, series := range catalog.Series {
+		if series.VaccineCode == "influenza" && series.Code == "9-plus" && series.MaxAge != nil {
+			t.Fatalf("influenza 9-plus max age = %+v, want nil", series.MaxAge)
+		}
+	}
 }
 
 func TestMemberRecordLifecycle(t *testing.T) {

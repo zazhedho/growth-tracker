@@ -51,9 +51,10 @@ func (s childState) vaccineViews(vaccine domainimmunization.Vaccine, today time.
 	requiresChoice := false
 	if series == "" {
 		series = s.series(vaccine.Code, "", today, true)
-		requiresChoice = slices.ContainsFunc(s.catalog.Series, func(option domainimmunization.Series) bool {
-			return option.VaccineCode == vaccine.Code && option.Code == series && option.Selector == "product"
-		})
+		requiresChoice = ambiguousAge(s.vaccineSeries(vaccine.Code), s.birth, today) ||
+			slices.ContainsFunc(s.catalog.Series, func(option domainimmunization.Series) bool {
+				return option.VaccineCode == vaccine.Code && option.Code == series && option.Selector == "product"
+			})
 	}
 	alternative := s.vaccineSatisfiedByAlternative(vaccine)
 	var views []dtoimmunization.DoseView

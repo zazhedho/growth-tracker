@@ -387,3 +387,50 @@ func TestCombinationRejectsOutOfOrderComponentWithoutRecordingOthers(t *testing.
 		t.Fatalf("records = %+v, want only existing HB dose", repo.records)
 	}
 }
+
+func hpvFixture(t *testing.T, today string) (*memoryRepository, *Service) {
+	t.Helper()
+	repo, svc := fixture(t, "2010-01-01", today)
+	repo.addSeries("hpv", "2-dose", "age_at_first_dose", ageDose(1, 9, domainimmunization.Year), intervalDose(2, 1))
+	repo.addSeries("hpv", "3-dose-a", "age_at_first_dose", ageDose(1, 15, domainimmunization.Year), intervalDose(2, 1), intervalDose(3, 1))
+	repo.addSeries("hpv", "3-dose-b", "age_at_first_dose", ageDose(1, 15, domainimmunization.Year), intervalDose(2, 1), intervalDose(3, 1))
+	series := repo.catalog.Series
+	series[0].MinAge, series[0].MaxAge = duration(9, domainimmunization.Year), duration(15, domainimmunization.Year)
+	series[1].MinAge, series[2].MinAge = duration(15, domainimmunization.Year), duration(15, domainimmunization.Year)
+	return repo, svc
+}
+
+func TestYoungInfantPreviewsTheEarliestAgeSeries(t *testing.T) {
+	repo, svc := fixture(t, "2024-01-01", "2024-03-01")
+	repo.addSeries("flu", "9-plus", "age_at_first_dose", ageDose(1, 9, domainimmunization.Year))
+	repo.addSeries("flu", "default", "age_at_first_dose", ageDose(1, 6, domainimmunization.Month))
+	repo.catalog.Series[0].MinAge = duration(9, domainimmunization.Year)
+	repo.catalog.Series[1].MinAge, repo.catalog.Series[1].MaxAge = duration(6, domainimmunization.Month), duration(9, domainimmunization.Year)
+	if dose := findDose(t, list(t, svc), "flu", 1, 1); dose.SeriesCode != "default" {
+		t.Fatalf("flu preview series = %q, want default", dose.SeriesCode)
+	}
+}
+
+func TestOverlappingAgeSeriesRequireAChoice(t *testing.T) {
+	repo, svc := hpvFixture(t, "2026-01-01")
+	if dose := findDose(t, list(t, svc), "hpv", 1, 1); !dose.RequiresSeriesChoice {
+		t.Fatalf("HPV at 16 = %+v, want a required series choice", dose)
+	}
+	_, err := svc.Record(t.Context(), userID, childID, doseInput("2025-06-01", "hpv", "", 1, 0))
+	checkInvalid(t, err)
+	mark(t, svc, "2025-06-01", "hpv", "3-dose-b", 1, 0)
+	if repo.choices["hpv"] != "3-dose-b" {
+		t.Fatalf("HPV series = %q, want 3-dose-b", repo.choices["hpv"])
+	}
+}
+
+func TestUpdateRejectsFirstDoseDateOutsideItsAgeSeries(t *testing.T) {
+	repo, svc := hpvFixture(t, "2026-01-01")
+	mark(t, svc, "2023-01-01", "hpv", "", 1, 0)
+	repo.records[0].ID = "first"
+	_, err := svc.Update(t.Context(), userID, childID, "first", dateInput("2025-06-01"))
+	checkInvalid(t, err)
+	if _, err := svc.Update(t.Context(), userID, childID, "first", dateInput("2024-06-01")); err != nil {
+		t.Fatalf("in-range update = %v", err)
+	}
+}

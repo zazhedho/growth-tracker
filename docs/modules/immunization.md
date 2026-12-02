@@ -28,7 +28,7 @@ The GET response's `data` contains `schedule` (name, source, year, URL), `next` 
 `bands` (age bands with doses), `series_options` keyed by vaccine code, and `combinations`.
 Dose rows include vaccine and series codes, dose number, occurrence, label, status, due date when known,
 program and regional flags, source reference, and the record when given. A row waiting for a prior
-dose includes `awaiting_dose`. A product preview with `requires_series_choice` needs a selection from
+dose includes `awaiting_dose`. A preview with `requires_series_choice` (a product series, or overlapping age series) needs a selection from
 `series_options` and stays out of the next-dose list.
 
 Statuses are `belum_waktunya`, `sudah_bisa`, `terlambat`, `lewat_batas`, `sudah`, and
@@ -51,7 +51,8 @@ POST and PUT accept the following fields.
 
 For a single dose, POST also requires `vaccine_code` and `dose_number`. Dose number can be 0 for a birth
 dose. `occurrence` defaults to 1 and increments for repeats. Provide `series_code` for products with
-multiple options and no default. Age-based series use the child's age on the first dose's `given_on`.
+multiple options and no default, or when more than one age-based series fits (HPV from 15 years).
+Age-based series use the child's age on the first dose's `given_on`.
 A chosen series is kept until that vaccine's last record is deleted.
 
 For a combination, POST takes `combination_code` in place of the single-dose fields. It records the
@@ -61,6 +62,7 @@ A combination with no eligible components returns `400`. Heksavalen uses the cat
 `series_code` when the child has no saved varicella choice.
 
 PUT corrects the date, place, and note on the specified record. Omitted or null place and note clear
-their values. Records include the account IDs in `created_by` and `updated_by`.
+their values. A new date for the first dose of an age-based series must stay within that series' age
+range. Records include the account IDs in `created_by` and `updated_by`.
 
-Catatan ini bukan pengganti nasihat dokter.
+Ini catatan, tidak menggantikan saran dokter.

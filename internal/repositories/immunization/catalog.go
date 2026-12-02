@@ -37,6 +37,9 @@ func (r *Repository) ActiveCatalog(ctx context.Context) (domainimmunization.Cata
 	if err := db.Table("immunization_series").Where("schedule_id = ?", id).Order("code").Find(&catalog.Series).Error; err != nil {
 		return catalog, err
 	}
+	for i := range catalog.Series {
+		catalog.Series[i].MinAge, catalog.Series[i].MaxAge = optional(catalog.Series[i].MinAge), optional(catalog.Series[i].MaxAge)
+	}
 	var err error
 	catalog.Doses, err = catalogDoses(db, id)
 	if err != nil {

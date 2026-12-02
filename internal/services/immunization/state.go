@@ -22,31 +22,65 @@ func (s childState) series(vaccine, requested string, date time.Time, preview bo
 		}
 		return ""
 	}
+	return selectSeries(s.vaccineSeries(vaccine), requested, s.birth, date, preview)
+}
+
+func (s childState) vaccineSeries(vaccine string) []domainimmunization.Series {
 	var choices []domainimmunization.Series
 	for _, series := range s.catalog.Series {
 		if series.VaccineCode == vaccine {
 			choices = append(choices, series)
 		}
 	}
-	return selectSeries(choices, requested, s.birth, date, preview)
+	return choices
 }
 
 func selectSeries(choices []domainimmunization.Series, requested string, birth, date time.Time, preview bool) string {
-	for _, series := range choices {
-		if requested != "" && series.Code != requested {
-			continue
-		}
-		if series.Selector == "age_at_first_dose" && !matchesAge(series, birth, date) {
-			continue
-		}
-		if requested != "" || series.Selector != "product" || len(choices) == 1 {
-			return series.Code
+	if requested != "" || !ambiguousAge(choices, birth, date) {
+		for _, series := range choices {
+			if requested != "" && series.Code != requested {
+				continue
+			}
+			if series.Selector == "age_at_first_dose" && !matchesAge(series, birth, date) {
+				continue
+			}
+			if requested != "" || series.Selector != "product" || len(choices) == 1 {
+				return series.Code
+			}
 		}
 	}
 	if preview && len(choices) > 0 {
-		return choices[0].Code
+		return previewSeries(choices, birth, date)
 	}
 	return ""
+}
+
+func ambiguousAge(choices []domainimmunization.Series, birth, date time.Time) bool {
+	matches := 0
+	for _, series := range choices {
+		if series.Selector == "age_at_first_dose" && matchesAge(series, birth, date) {
+			matches++
+		}
+	}
+	return matches > 1
+}
+
+func previewSeries(choices []domainimmunization.Series, birth, date time.Time) string {
+	for _, series := range choices {
+		if series.Selector == "age_at_first_dose" && matchesAge(series, birth, date) {
+			return series.Code
+		}
+	}
+	return slices.MinFunc(choices, func(a, b domainimmunization.Series) int {
+		return minAge(a, birth).Compare(minAge(b, birth))
+	}).Code
+}
+
+func minAge(series domainimmunization.Series, birth time.Time) time.Time {
+	if series.MinAge == nil {
+		return birth
+	}
+	return series.MinAge.AddTo(birth)
 }
 
 func matchesAge(series domainimmunization.Series, birth, date time.Time) bool {
@@ -171,4 +205,17 @@ func optionalStatus(earlier *time.Time, recorded bool) domainimmunization.Status
 	default:
 		return domainimmunization.NotYet
 	}
+}
+
+func (s childState) keepsAgeSeries(record domainimmunization.Record) bool {
+	doses := s.doses(record.VaccineCode, record.SeriesCode)
+	if len(doses) == 0 || doses[0].DoseNumber != record.DoseNumber || record.Occurrence > 1 {
+		return true
+	}
+	for _, series := range s.vaccineSeries(record.VaccineCode) {
+		if series.Code == record.SeriesCode && series.Selector == "age_at_first_dose" {
+			return matchesAge(series, s.birth, dateOnly(record.GivenOn))
+		}
+	}
+	return true
 }
