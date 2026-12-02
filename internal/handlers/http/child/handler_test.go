@@ -22,6 +22,7 @@ const familyID = "11111111-1111-1111-1111-111111111111"
 
 type serviceDouble struct {
 	createCalled bool
+	writer       string
 	actor        domainchild.Actor
 	familyID     string
 	result       []domainchild.Child
@@ -175,5 +176,57 @@ func TestCreateChildRejectsMalformedJSON(t *testing.T) {
 	}
 	if svc.createCalled {
 		t.Fatal("service called for malformed JSON")
+	}
+}
+
+func (s *serviceDouble) UpdateChild(_ context.Context, userID, childID string, input dtochild.CreateInput) (domainchild.Child, error) {
+	s.writer = userID
+	return domainchild.Child{ID: childID, Name: input.Name}, s.err
+}
+
+func (s *serviceDouble) DeleteChild(_ context.Context, userID, _ string) error {
+	s.writer = userID
+	return s.err
+}
+
+func TestChildWriteResponses(t *testing.T) {
+	const caller = "caller"
+	for _, tc := range []struct {
+		method string
+		id     string
+		err    error
+		status int
+		detail string
+	}{
+		{http.MethodPut, familyID, nil, http.StatusOK, "Rara"},
+		{http.MethodPut, familyID, domainchild.ErrBirthDateConflict, http.StatusBadRequest, domainchild.ErrBirthDateConflict.Error()},
+		{http.MethodDelete, familyID, nil, http.StatusNoContent, ""},
+		{http.MethodDelete, familyID, domainchild.ErrNotFound, http.StatusNotFound, domainchild.ErrNotFound.Error()},
+		{http.MethodPut, "invalid", nil, http.StatusNotFound, domainchild.ErrNotFound.Error()},
+	} {
+		svc := &serviceDouble{err: tc.err}
+		h := New(svc)
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		scope := authkit.Scope{UserID: caller, Permissions: map[string]struct{}{"child:list_any": {}}}
+		c.Request = httptest.NewRequestWithContext(authkit.WithScope(t.Context(), scope), tc.method, "/children/"+tc.id+"?scope=all",
+			strings.NewReader(`{"name":"Rara","birth_date":"2024-08-01","sex":"F"}`))
+		c.Params = gin.Params{{Key: "child_id", Value: tc.id}}
+		if tc.method == http.MethodPut {
+			h.UpdateChild(c)
+		} else {
+			h.DeleteChild(c)
+		}
+		c.Writer.WriteHeaderNow()
+		if rec.Code != tc.status || !strings.Contains(rec.Body.String(), tc.detail) {
+			t.Fatalf("%s %s = %d: %s", tc.method, tc.id, rec.Code, rec.Body.String())
+		}
+		wantWriter := ""
+		if tc.id == familyID {
+			wantWriter = caller
+		}
+		if svc.writer != wantWriter {
+			t.Fatalf("service writer = %q, want %q", svc.writer, wantWriter)
+		}
 	}
 }

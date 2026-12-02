@@ -13,4 +13,7 @@ type Service interface {
 	CreateFamily(ctx context.Context, userID string, input dtofamily.CreateInput) (domainfamily.Family, error)
 	CreateInvitation(ctx context.Context, userID, familyID string) (dtofamily.Invitation, error)
 	AcceptInvitation(ctx context.Context, userID string, input dtofamily.InvitationInput) (dtofamily.Acceptance, error)
+	DeleteFamily(ctx context.Context, userID, familyID string) error
+	RemoveMember(ctx context.Context, userID, familyID, memberID string) error
+	LeaveFamily(ctx context.Context, userID, familyID string) error
 }

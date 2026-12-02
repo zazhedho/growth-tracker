@@ -103,6 +103,21 @@ components:
     height: "{spacing.target}"
   button-secondary-hover:
     backgroundColor: "{colors.lilac}"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.sheet}"
+    rounded: "{rounded.control}"
+    height: "{spacing.target}"
+  button-danger-hover:
+    backgroundColor: "{colors.blush}"
+    textColor: "{colors.danger}"
+  button-danger-outline:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.control}"
+    height: "{spacing.target}"
+  button-danger-outline-hover:
+    backgroundColor: "{colors.blush}"
   button-quiet:
     textColor: "{colors.focus}"
     rounded: "{rounded.control}"
@@ -268,7 +283,7 @@ Each ribbon has a light ground and a saturated partner tone. The ground fills th
 
 ### Feedback
 - **Focus Violet** (focus): the 3px focus outline and link colour on light surfaces. On the ink sidebar the focus colour switches to **Focus Pink** (focus-on-ink).
-- **Wine Danger** (danger): field errors, invalid borders and error-notice text.
+- **Wine Danger** (danger): field errors, invalid borders, error-notice text and the border and text of outlined danger triggers.
 
 ### Named Rules
 **The One Ribbon Rule.** A child's ribbon colour is set once on the child's panel and card (as the `--ribbon` and `--ribbon-tone` pair) and every child-owned mark inherits it. Never hand-pick a ribbon colour for a single element.
@@ -331,6 +346,8 @@ Soft, chunky and confident.
 - **Primary:** ribbon pink with ink text, weight 850, padding 0.5rem 0.9rem. Hover is soft ribbon pink. Disabled is lilac with muted text and a wait cursor.
 - **Secondary:** a warm sheet fill with a control-grey border and ink text. Hover is lilac.
 - **Quiet:** a transparent, underlined text action in focus violet. Hover fills lilac with ink text. On the sidebar it is cream text.
+- **Danger:** the final confirmation button uses a wine fill with warm sheet text. Hover uses a blush fill with wine text and border. Disabled uses lilac with muted text.
+- **Outlined danger:** a confirmation trigger uses a warm sheet fill with wine text and a 1px wine border. Hover and keyboard focus use a blush fill. Keyboard focus also shows the focus-violet outline.
 - **Focus:** a 3px focus-violet outline offset 3px (focus pink on the sidebar).
 
 ### Chips and Name Plates
@@ -362,6 +379,7 @@ Soft, chunky and confident.
 ### Dialog and Invitation Banner
 
 - **Add-child dialog:** a warm sheet with a white keyline, paper shadow, ink backdrop, and a labelled heading. A native modal keeps the keyboard on the form and returns focus to its trigger.
+- **Destructive confirmation:** a native modal focuses Batal on open. Permanent profile and family deletions require a full name match, ignoring case and surrounding spaces.
 - **Immunization record dialog:** the same native sheet and ink backdrop, with date, vaccine and optional note fields. A mint preview names every dose a combination vaccine will record before the save action.
 - **Invitation banner:** a lilac notice with ink text and a white keyline. The pink accept action sits beside the message and wraps below it when space is tight.
 

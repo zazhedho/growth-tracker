@@ -14,7 +14,10 @@ import (
 	httpshared "growth-tracker/internal/handlers/http/shared"
 )
 
-const defaultListLimit = 20
+const (
+	defaultListLimit = 20
+	familyIDParam    = "family_id"
+)
 
 type Handler struct {
 	service Service
@@ -53,7 +56,7 @@ func (h *Handler) ListFamilies(c *gin.Context) {
 }
 
 func (h *Handler) ListMembers(c *gin.Context) {
-	familyID, ok := httpshared.PathID(c, "family_id")
+	familyID, ok := httpshared.PathID(c, familyIDParam)
 	if !ok {
 		return
 	}
@@ -77,7 +80,7 @@ func (h *Handler) CreateFamily(c *gin.Context) {
 }
 
 func (h *Handler) CreateInvitation(c *gin.Context) {
-	familyID, ok := httpshared.PathID(c, "family_id")
+	familyID, ok := httpshared.PathID(c, familyIDParam)
 	if !ok {
 		return
 	}
@@ -93,6 +96,39 @@ func (h *Handler) AcceptInvitation(c *gin.Context) {
 	}
 	value, err := h.service.AcceptInvitation(c.Request.Context(), httpshared.UserID(c), input)
 	writeResult(c, "AcceptInvitation", http.StatusOK, value, err)
+}
+
+func (h *Handler) DeleteFamily(c *gin.Context) {
+	familyID, ok := httpshared.PathID(c, familyIDParam)
+	if ok {
+		writeDeletion(c, "DeleteFamily", h.service.DeleteFamily(c.Request.Context(), httpshared.UserID(c), familyID))
+	}
+}
+
+func (h *Handler) RemoveMember(c *gin.Context) {
+	familyID, ok := httpshared.PathID(c, familyIDParam)
+	if !ok {
+		return
+	}
+	memberID, ok := httpshared.PathID(c, "user_id")
+	if ok {
+		writeDeletion(c, "RemoveMember", h.service.RemoveMember(c.Request.Context(), httpshared.UserID(c), familyID, memberID))
+	}
+}
+
+func (h *Handler) LeaveFamily(c *gin.Context) {
+	familyID, ok := httpshared.PathID(c, familyIDParam)
+	if ok {
+		writeDeletion(c, "LeaveFamily", h.service.LeaveFamily(c.Request.Context(), httpshared.UserID(c), familyID))
+	}
+}
+
+func writeDeletion(c *gin.Context, method string, err error) {
+	if err != nil {
+		fail(c, method, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func writeResult(c *gin.Context, method string, status int, value any, err error) {
@@ -125,6 +161,10 @@ func familyErrorResponse(err error) (int, string) {
 		return http.StatusBadRequest, domainfamily.ErrInvalid.Error()
 	case errors.Is(err, domainfamily.ErrAlreadyMember):
 		return http.StatusConflict, domainfamily.ErrAlreadyMember.Error()
+	case errors.Is(err, domainfamily.ErrOwnerRemoval):
+		return http.StatusBadRequest, domainfamily.ErrOwnerRemoval.Error()
+	case errors.Is(err, domainfamily.ErrOwnerLeave):
+		return http.StatusBadRequest, domainfamily.ErrOwnerLeave.Error()
 	case errors.Is(err, domainfamily.ErrInvitation):
 		return http.StatusBadRequest, domainfamily.ErrInvitation.Error()
 	default:

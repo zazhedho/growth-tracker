@@ -5,6 +5,10 @@ export const navigationItems = [
   { href: "/akun", label: "Akun", icon: "account" },
 ];
 
+export function selectedEntry(entries, id) {
+  return entries?.find((entry) => entry.id === id) ?? entries?.[0];
+}
+
 export function readPreference(browser, storage, key) {
   try {
     return browser[storage].getItem(key) ?? null;

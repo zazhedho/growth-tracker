@@ -15,12 +15,13 @@ import (
 const memberAccount = "member-account"
 
 type repositoryDouble struct {
-	actor    domainfamily.Actor
-	req      dtofamily.ListRequest
-	result   dtofamily.ListResult
-	familyID string
-	members  []domainfamily.Member
-	err      error
+	actor     domainfamily.Actor
+	req       dtofamily.ListRequest
+	result    dtofamily.ListResult
+	familyID  string
+	members   []domainfamily.Member
+	writeArgs []string
+	err       error
 }
 
 func (r *repositoryDouble) ListMembers(_ context.Context, actor domainfamily.Actor, familyID string) ([]domainfamily.Member, error) {
@@ -96,5 +97,41 @@ func TestAcceptInvitationRejectsShortToken(t *testing.T) {
 	_, err := NewService(&repositoryDouble{}).AcceptInvitation(t.Context(), memberAccount, dtofamily.InvitationInput{Token: "1234567890"})
 	if !errors.Is(err, domainfamily.ErrInvitation) {
 		t.Fatalf("AcceptInvitation = %v, want ErrInvitation", err)
+	}
+}
+
+func (r *repositoryDouble) DeleteFamily(_ context.Context, userID, familyID string) error {
+	r.writeArgs = []string{"delete", userID, familyID}
+	return r.err
+}
+
+func (r *repositoryDouble) RemoveMember(_ context.Context, userID, familyID, memberID string) error {
+	r.writeArgs = []string{"remove", userID, familyID, memberID}
+	return r.err
+}
+
+func (r *repositoryDouble) LeaveFamily(_ context.Context, userID, familyID string) error {
+	r.writeArgs = []string{"leave", userID, familyID}
+	return r.err
+}
+
+func TestFamilyWritesUseCallerIdentity(t *testing.T) {
+	const userID, familyID, memberID = "caller", "family", "other-member"
+	ctx := t.Context()
+	repo := &repositoryDouble{}
+	svc := NewService(repo)
+	for _, tc := range []struct {
+		write func() error
+		args  []string
+		err   error
+	}{
+		{func() error { return svc.DeleteFamily(ctx, userID, familyID) }, []string{"delete", userID, familyID}, domainfamily.ErrNotFound},
+		{func() error { return svc.RemoveMember(ctx, userID, familyID, memberID) }, []string{"remove", userID, familyID, memberID}, domainfamily.ErrOwnerRemoval},
+		{func() error { return svc.LeaveFamily(ctx, userID, familyID) }, []string{"leave", userID, familyID}, domainfamily.ErrOwnerLeave},
+	} {
+		repo.err = tc.err
+		if err := tc.write(); !errors.Is(err, tc.err) || !reflect.DeepEqual(repo.writeArgs, tc.args) {
+			t.Fatalf("write = %v; repository got %v", err, repo.writeArgs)
+		}
 	}
 }

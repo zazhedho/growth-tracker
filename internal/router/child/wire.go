@@ -8,6 +8,6 @@ import (
 )
 
 func wire(d module.Deps) *httpchild.Handler {
-	repo := repositorychild.NewRepository(d.DB)
+	repo := repositorychild.NewRepository(d.DB, d.Config.App.Timezone)
 	return httpchild.New(servicechild.NewService(repo))
 }

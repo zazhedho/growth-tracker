@@ -14,6 +14,8 @@ import (
 	repositoryshared "growth-tracker/internal/repositories/shared"
 )
 
+const membersTable = "family_members"
+
 type Repository struct {
 	db *gorm.DB
 }
@@ -96,7 +98,7 @@ func (r *Repository) CreateFamily(ctx context.Context, userID, name string) (dom
 		if err := tx.Create(&family).Error; err != nil {
 			return err
 		}
-		return tx.Table("family_members").Create(&membership{FamilyID: family.ID, UserID: userID, Role: family.Role}).Error
+		return tx.Table(membersTable).Create(&membership{FamilyID: family.ID, UserID: userID, Role: family.Role}).Error
 	})
 	return family, err
 }
@@ -125,7 +127,7 @@ func (r *Repository) AcceptInvitation(ctx context.Context, userID, tokenHash str
 			return domainfamily.ErrInvitation
 		}
 		member := membership{FamilyID: invite.FamilyID, UserID: userID, Role: "member"}
-		result := tx.Table("family_members").Clauses(clause.OnConflict{DoNothing: true}).Create(&member)
+		result := tx.Table(membersTable).Clauses(clause.OnConflict{DoNothing: true}).Create(&member)
 		if result.Error != nil {
 			return result.Error
 		}
@@ -135,4 +137,44 @@ func (r *Repository) AcceptInvitation(ctx context.Context, userID, tokenHash str
 		return tx.Table("family_invitations").Where("token_hash = ?", tokenHash).Update("accepted_at", now).Error
 	})
 	return invite.FamilyID, err
+}
+
+func (r *Repository) DeleteFamily(ctx context.Context, userID, familyID string) error {
+	result := r.db.WithContext(ctx).Exec(`
+		DELETE FROM families USING family_members
+		WHERE families.id = ? AND family_members.family_id = families.id
+			AND family_members.user_id = ? AND family_members.role = 'owner'`, familyID, userID)
+	return repositoryshared.Changed(result, domainfamily.ErrNotFound)
+}
+
+func (r *Repository) RemoveMember(ctx context.Context, userID, familyID, memberID string) error {
+	if userID == memberID {
+		return r.ownerError(ctx, userID, familyID, domainfamily.ErrOwnerRemoval)
+	}
+	result := r.db.WithContext(ctx).Exec(`
+		DELETE FROM family_members AS target USING family_members AS caller
+		WHERE target.family_id = ? AND target.user_id = ? AND target.role = 'member'
+			AND caller.family_id = target.family_id AND caller.user_id = ? AND caller.role = 'owner'`,
+		familyID, memberID, userID)
+	return repositoryshared.Changed(result, domainfamily.ErrNotFound)
+}
+
+func (r *Repository) LeaveFamily(ctx context.Context, userID, familyID string) error {
+	result := r.db.WithContext(ctx).Exec(`
+		DELETE FROM family_members WHERE family_id = ? AND user_id = ? AND role = 'member'`, familyID, userID)
+	err := repositoryshared.Changed(result, domainfamily.ErrNotFound)
+	if errors.Is(err, domainfamily.ErrNotFound) {
+		return r.ownerError(ctx, userID, familyID, domainfamily.ErrOwnerLeave)
+	}
+	return err
+}
+
+func (r *Repository) ownerError(ctx context.Context, userID, familyID string, ownerErr error) error {
+	var member membership
+	err := r.db.WithContext(ctx).Table(membersTable).Select("role").
+		Where("family_id = ? AND user_id = ? AND role = 'owner'", familyID, userID).Take(&member).Error
+	if err != nil {
+		return repositoryshared.NotFound(err, domainfamily.ErrNotFound)
+	}
+	return ownerErr
 }

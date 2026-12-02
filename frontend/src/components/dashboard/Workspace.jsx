@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { invitationSettled, readPreference, writePreference } from "../../utils/navigation";
+import { invitationSettled, readPreference, selectedEntry, writePreference } from "../../utils/navigation";
 import AccountPanel from "../auth/AccountPanel";
 import ActionForm from "../common/ActionForm";
 import { SectionLoadError } from "../common/Feedback";
@@ -51,13 +51,13 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     return () => { active = false; };
   }, [api, attempt]);
 
-  const family = families?.find((entry) => entry.id === selectedFamily) || families?.[0];
+  const family = selectedEntry(families, selectedFamily);
   const familyId = family?.id;
   const childKey = "growth-child-" + familyId;
   const childLoadForFamily = childLoad?.familyId === familyId ? childLoad : null;
   const children = childLoadForFamily?.entries;
   const selectedChild = selectedChildren[familyId] ?? (familyId && readPreference(window, workspaceStorage, childKey));
-  const child = children?.find((entry) => entry.id === selectedChild) || children?.[0];
+  const child = selectedEntry(children, selectedChild);
 
   useEffect(() => {
     if (!familyId) return;
@@ -131,6 +131,27 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     notify("Profil anak ditambahkan.");
   }
 
+  const onChildUpdated = useCallback((saved) => {
+    setChildLoad((current) => current?.familyId === saved.family_id && current.entries
+      ? { ...current, entries: current.entries.map((entry) => entry.id === saved.id ? saved : entry) }
+      : current);
+    notify("Data anak diperbarui.");
+  }, [notify]);
+
+  const onChildDeleted = useCallback((deleted) => {
+    setChildLoad((current) => current?.familyId === deleted.family_id && current.entries
+      ? { ...current, entries: current.entries.filter((entry) => entry.id !== deleted.id) }
+      : current);
+    notify(`Profil ${deleted.name} dihapus.`);
+  }, [notify]);
+
+  const onFamilyRemoved = useCallback((id) => {
+    const remaining = families.filter((entry) => entry.id !== id);
+    setFamilies((entries) => entries.filter((entry) => entry.id !== id));
+    if (familyId === id) onSelectFamily(selectedEntry(remaining)?.id ?? "");
+    retryFamilies();
+  }, [families, familyId, onSelectFamily, retryFamilies]);
+
   const openAddChild = useCallback((event) => {
     setDialogTrigger(event.currentTarget);
   }, []);
@@ -145,8 +166,10 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   const workspace = useMemo(() => ({
     api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
     childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild, membersVersion,
+    onChildUpdated, onChildDeleted, onFamilyRemoved,
   }), [api, changePassword, onError, notify, signOut, loggingOut, families, family, timezone, sessionsEnabled, children, child, loadFailed,
-    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild, membersVersion]);
+    childLoadFailed, retryFamilies, retryChildren, createFamily, onSelectFamily, openAddChild, membersVersion,
+    onChildUpdated, onChildDeleted, onFamilyRemoved]);
 
   return (
     <div id="workspace" className="workspace" data-collapsed={collapsed}>
@@ -164,7 +187,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
           <p>Kamu membuka tautan undangan keluarga.</p>
         </ActionForm>}
         <WorkspaceContext.Provider value={workspace}>{page}</WorkspaceContext.Provider>
-        {dialogTrigger && family && <AddChildDialog {...{ createChild, timezone }} onClose={closeAddChild} />}
+        {dialogTrigger && family && <AddChildDialog {...{ timezone }} saveChild={createChild} onClose={closeAddChild} />}
       </main>
     </div>
   );
@@ -187,7 +210,8 @@ function ChildPage({ Panel, description }) {
   const workspace = useContext(WorkspaceContext);
   const { api, onError, notify, families, family, timezone, children, child, childLoadFailed, retryChildren, openAddChild } = workspace;
   if (!families || !timezone || workspace.loadFailed) return <FamilyLoading {...workspace} />;
-  if (child) return <Panel key={child.id} {...{ child, timezone, api, onError, notify }} />;
+  if (child) return <Panel key={child.id} {...{ child, timezone, api, onError, notify }}
+    canDeleteChild={family.role === "owner"} onChildUpdated={workspace.onChildUpdated} onChildDeleted={workspace.onChildDeleted} />;
   return (
     <section className="empty-panel">
       <h1>{family ? "Profil anak" : "Mulai catatan keluarga"}</h1>

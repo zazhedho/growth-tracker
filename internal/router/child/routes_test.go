@@ -26,8 +26,10 @@ func TestChildRoutesAndProtection(t *testing.T) {
 	d.DB = db
 	engine := routertest.Mount(t, Register, d)
 	want := []string{
+		"DELETE /api/children/:child_id",
 		"GET /api/families/:family_id/children",
 		"POST /api/families/:family_id/children",
+		"PUT /api/children/:child_id",
 	}
 	if got := routertest.SortedKeys(routertest.RouteSet(engine)); !slices.Equal(got, want) {
 		t.Fatalf("routes = %v, want %v", got, want)
@@ -37,6 +39,8 @@ func TestChildRoutesAndProtection(t *testing.T) {
 	for _, route := range []struct{ method, path string }{
 		{http.MethodGet, path},
 		{http.MethodPost, path},
+		{http.MethodPut, "/api/children/" + userID},
+		{http.MethodDelete, "/api/children/" + userID},
 	} {
 		if got := routertest.Serve(engine, route.method, route.path); got != http.StatusUnauthorized {
 			t.Errorf("%s %s without token = %d, want 401", route.method, route.path, got)

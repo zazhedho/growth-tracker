@@ -50,6 +50,31 @@ func (h *Handler) CreateChild(c *gin.Context) {
 	writeResult(c, "CreateChild", http.StatusCreated, value, err)
 }
 
+func (h *Handler) UpdateChild(c *gin.Context) {
+	childID, ok := httpshared.PathID(c, "child_id")
+	if !ok {
+		return
+	}
+	var input dtochild.CreateInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		input = dtochild.CreateInput{}
+	}
+	value, err := h.service.UpdateChild(c.Request.Context(), httpshared.UserID(c), childID, input)
+	writeResult(c, "UpdateChild", http.StatusOK, value, err)
+}
+
+func (h *Handler) DeleteChild(c *gin.Context) {
+	childID, ok := httpshared.PathID(c, "child_id")
+	if !ok {
+		return
+	}
+	if err := h.service.DeleteChild(c.Request.Context(), httpshared.UserID(c), childID); err != nil {
+		fail(c, "DeleteChild", err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func writeResult(c *gin.Context, method string, status int, value any, err error) {
 	if err != nil {
 		fail(c, method, err)
@@ -76,6 +101,8 @@ func childErrorResponse(err error) (int, string) {
 	switch {
 	case errors.Is(err, domainchild.ErrNotFound):
 		return http.StatusNotFound, domainchild.ErrNotFound.Error()
+	case errors.Is(err, domainchild.ErrBirthDateConflict):
+		return http.StatusBadRequest, domainchild.ErrBirthDateConflict.Error()
 	case errors.Is(err, domainchild.ErrInvalid):
 		return http.StatusBadRequest, domainchild.ErrInvalid.Error()
 	default:

@@ -66,6 +66,10 @@ export function sanitizeMeasurement(value) {
   return value.replace(/[eE+-]/g, "");
 }
 
+export function matchesConfirmation(value, name) {
+  return value.trim().toLowerCase() === name.trim().toLowerCase();
+}
+
 export function trimmedName(raw, min, max) {
   const value = raw.trim();
   if (!value) return { value, message: "Nama tidak boleh kosong." };

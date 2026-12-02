@@ -56,3 +56,15 @@ func tokenHash(token string) string {
 	hash := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(hash[:])
 }
+
+func (s *Service) DeleteFamily(ctx context.Context, userID, familyID string) error {
+	return s.repo.DeleteFamily(ctx, userID, familyID)
+}
+
+func (s *Service) RemoveMember(ctx context.Context, userID, familyID, memberID string) error {
+	return s.repo.RemoveMember(ctx, userID, familyID, memberID)
+}
+
+func (s *Service) LeaveFamily(ctx context.Context, userID, familyID string) error {
+	return s.repo.LeaveFamily(ctx, userID, familyID)
+}
