@@ -25,6 +25,12 @@ export function messageFor(path, status) {
   if (path === "/user/change/password" && status === 400) {
     return "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat.";
   }
+  if (path === "/user" && status === 400) {
+    return "Periksa kembali isian profil dan kata sandi saat ini.";
+  }
+  if (path === "/user" && status === 409) {
+    return "Nomor telepon sudah terdaftar.";
+  }
   if (path === "/user/google/login" && status === 401) {
     return "Google tidak dapat memverifikasi akun ini. Coba lagi.";
   }

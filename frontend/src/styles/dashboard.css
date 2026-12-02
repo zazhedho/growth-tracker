@@ -459,6 +459,7 @@ td button { padding-inline: .5rem; }
 .account-profile { display: grid; gap: .65rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-top: .65rem; }
 .account-profile dt { color: var(--muted); }
 .account-profile dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+.account-email { overflow-wrap: anywhere; }
 .session-list li { justify-content: space-between; align-items: center; }
 .session-list li > div { min-width: 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
