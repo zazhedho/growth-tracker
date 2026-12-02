@@ -3,6 +3,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
 import AnimalFace from "../common/AnimalFace";
+import { SectionLoadError } from "../common/Feedback";
 import GoogleSignIn from "./GoogleSignIn";
 import { messageFor, request } from "../../services/api";
 import { authModeHref, parseAuthMode } from "../../utils/auth-mode";
@@ -15,11 +16,15 @@ const modeCopy = {
   lupa: { title: "Lupa kata sandi", submitLabel: "Kirim tautan" },
 };
 
-function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
+function AuthFields({ mode, authenticate, clearNotice, onForgot, notify }) {
   const [requested, setRequested] = useState(false);
   const [cooldown, setCooldown] = useState(undefined);
   const [draft, setDraft] = useState(null);
   const [passwordError, setPasswordError] = useState(undefined);
+  const [detailsError, setDetailsError] = useState("");
+  const [resendError, setResendError] = useState("");
+  const [statusFailed, setStatusFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [deadlines, setDeadlines] = useState({});
@@ -33,11 +38,14 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
   useEffect(() => {
     if (!signup) return;
     let active = true;
-    void request("/user/register/status", "GET").catch(() => null).then((result) => {
+    request("/user/register/status", "GET").then((result) => {
+      if (result.status >= 500) throw new Error("Pendaftaran belum bisa dimuat.");
       if (active) setCooldown(registrationOTP(result));
+    }).catch(() => {
+      if (active) setStatusFailed(true);
     });
     return () => { active = false; };
-  }, [signup]);
+  }, [signup, attempt]);
 
   useEffect(() => {
     if (!seconds) return;
@@ -68,6 +76,8 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
       await sendCode(data);
       setDraft(data);
       setPasswordError(undefined);
+      setDetailsError("");
+      setResendError("");
       setVerifying(true);
     } else {
       await authenticate(data, signup);
@@ -75,32 +85,40 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
   }
 
   async function resend() {
-    clearNotice();
+    setResendError("");
     setResending(true);
     try {
       await sendCode(draft);
+      notify("Kode verifikasi dikirim ulang.");
     } catch (error) {
-      onError(error);
+      setResendError(error.message);
     } finally {
       setResending(false);
     }
   }
 
-  function verificationFailed(error) {
-    const issue = error.registrationIssue;
-    if (!issue) {
-      onError(error);
-      return;
+  async function verify({ otp_code }) {
+    setResendError("");
+    try {
+      await authenticate({ ...draft, otp_code }, true);
+    } catch (error) {
+      const issue = error.registrationIssue;
+      if (!issue) throw error;
+      setPasswordError(issue.password);
+      setDetailsError(issue.form);
+      setVerifying(false);
     }
-    setPasswordError(issue.password);
-    setVerifying(false);
-    if (issue.form) onError(new Error(issue.form));
   }
 
+  if (statusFailed) {
+    return <SectionLoadError onRetry={() => {
+      setStatusFailed(false);
+      setAttempt((current) => current + 1);
+    }}>Pendaftaran belum bisa dimuat.</SectionLoadError>;
+  }
   if (verifying) {
     return (
-      <OTPVerification {...{ draft, authenticate, clearNotice, seconds, resending, resend }} onError={verificationFailed}
-        onChangeEmail={() => setVerifying(false)} />
+      <OTPVerification {...{ draft, verify, seconds, resending, resend, resendError }} onChangeEmail={() => setVerifying(false)} />
     );
   }
 
@@ -108,26 +126,19 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
     return <output className="status-text">Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.</output>;
   }
 
-  return <AuthDetails {...{ mode, signup, forgot, draft, passwordError, submit, onError, onForgot, checkingStatus, needsOTP }} />;
+  return <AuthDetails {...{ mode, signup, forgot, draft, passwordError, detailsError, submit, onForgot, checkingStatus, needsOTP }} />;
 }
 
-function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, resending, resend, onChangeEmail }) {
+function OTPVerification({ draft, verify, seconds, resending, resend, resendError, onChangeEmail }) {
   const resendLabel = seconds ? `Kirim ulang kode (${seconds} detik)` : "Kirim ulang kode";
 
   return (
-    <ActionForm className="auth-fields" onError={onError} submitLabel="Daftar" submitDisabled={resending}
-      action={async ({ otp_code }) => {
-        clearNotice();
-        await authenticate({ ...draft, otp_code }, true);
-      }}
+    <ActionForm className="auth-fields" action={verify} submitLabel="Daftar" submitDisabled={resending} auxiliaryError={resendError}
       actions={<>
         <button type="button" className="secondary" disabled={seconds > 0 || resending} onClick={resend}>
           {resending ? "Sedang mengirim…" : resendLabel}
         </button>
-        <button type="button" className="quiet" disabled={resending} onClick={() => {
-          clearNotice();
-          onChangeEmail();
-        }}>Ubah email</button>
+        <button type="button" className="quiet" disabled={resending} onClick={onChangeEmail}>Ubah email</button>
       </>}>
       <p className="status-text">Kode dikirim ke {draft.email}</p>
       <Field label="Kode verifikasi" name="otp_code" inputMode="numeric" autoComplete="one-time-code"
@@ -136,12 +147,12 @@ function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, r
   );
 }
 
-function AuthDetails({ mode, signup, forgot, draft, passwordError, submit, onError, onForgot, checkingStatus, needsOTP }) {
+function AuthDetails({ mode, signup, forgot, draft, passwordError, detailsError, submit, onForgot, checkingStatus, needsOTP }) {
   const submitLabel = needsOTP ? "Kirim kode verifikasi" : modeCopy[mode].submitLabel;
 
   return (
-    <ActionForm className="auth-fields" action={submit} onError={onError} submitDisabled={checkingStatus}
-      initialErrors={{ password: passwordError }}
+    <ActionForm className="auth-fields" action={submit} submitDisabled={checkingStatus}
+      initialErrors={{ password: passwordError }} initialFormError={detailsError}
       submitLabel={checkingStatus ? "Memuat pendaftaran…" : submitLabel}>
       {signup && <Field label="Nama" name="name" autoComplete="name" defaultValue={draft?.name}
         trim required minLength={3} maxLength={100} />}
@@ -159,7 +170,7 @@ function AuthDetails({ mode, signup, forgot, draft, passwordError, submit, onErr
   );
 }
 
-export default function AuthForm({ nonce, google, authenticate, authenticateGoogle, onError, clearNotice }) {
+export default function AuthForm({ nonce, google, authenticate, authenticateGoogle, onError, clearNotice, notify }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -209,7 +220,7 @@ export default function AuthForm({ nonce, google, authenticate, authenticateGoog
         )}
         <h2 id="auth-title" ref={heading} tabIndex={-1}>{modeCopy[mode].title}</h2>
         {mode === "daftar" && <>{googleButton}{divider}</>}
-        <AuthFields key={mode} {...{ mode, authenticate, onError, clearNotice }} onForgot={() => switchMode("lupa")} />
+        <AuthFields key={mode} {...{ mode, authenticate, clearNotice, notify }} onForgot={() => switchMode("lupa")} />
         {login && <>{divider}{googleButton}</>}
         {!forgot && (
           <p className="auth-footer">

@@ -1,12 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { todayIn } from "../../utils/dates";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
 
-export default function AddChildDialog({ createChild, timezone, onClose, onError }) {
+export default function AddChildDialog({ createChild, timezone, onClose }) {
   const dialog = useRef(null);
   const title = useRef(null);
-  const [error, setError] = useState("");
 
   useLayoutEffect(() => {
     const modal = dialog.current;
@@ -29,18 +28,15 @@ export default function AddChildDialog({ createChild, timezone, onClose, onError
   }
 
   return (
-    <dialog ref={dialog} className="sheet child-dialog" aria-labelledby="add-child-title" onClose={onClose} onKeyDown={keepFocus}>
+    <dialog ref={dialog} className="sheet child-dialog" aria-labelledby="add-child-title" onClose={onClose} onKeyDown={keepFocus}
+      onCancel={(event) => {
+        if (event.currentTarget.querySelector("form[aria-busy=true]")) event.preventDefault();
+      }}>
       <h2 ref={title} id="add-child-title" tabIndex={-1}>Tambah anak</h2>
-      {error && <p className="notice error" role="alert">{error}</p>}
       <ActionForm action={async (data) => {
-        setError("");
         title.current.focus();
         await createChild(data);
         dialog.current?.close();
-      }} onError={(failure) => {
-        if (failure.name === "AbortError") return;
-        if (dialog.current?.open) setError(failure.message);
-        else onError(failure);
       }} submitLabel="Simpan profil"
         actions={<button type="button" className="secondary" onClick={() => dialog.current?.close()}>Batal</button>}>
         <Field label="Nama panggilan" name="name" trim maxLength={80} required />

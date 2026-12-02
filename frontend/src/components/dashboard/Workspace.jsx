@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { invitationSettled, readPreference, writePreference } from "../../utils/navigation";
 import AccountPanel from "../auth/AccountPanel";
 import ActionForm from "../common/ActionForm";
+import { SectionLoadError } from "../common/Feedback";
 import AddChildDialog from "./AddChildDialog";
 import ChildDashboard from "./ChildDashboard";
 import FamilyPanel from "./FamilyPanel";
@@ -18,7 +19,7 @@ const workspaceStorage = "sessionStorage";
 const familiesPath = "/families";
 const buttonType = "button";
 
-export default function Workspace({ api, changePassword, invitation, onInvitationAccepted, onError, notify, status,
+export default function Workspace({ api, changePassword, invitation, onInvitationSettled, onError, notify, banner, confirmation,
   signOut, loggingOut, children: page }) {
   const [collapsed, setCollapsed] = useState(() => readPreference(window, "localStorage", sidebarKey) === "collapsed");
   const [families, setFamilies] = useState(null);
@@ -46,10 +47,9 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
       }).catch((error) => {
         if (!active) return;
         setLoadFailed(error.name !== "AbortError");
-        onError(error);
       });
     return () => { active = false; };
-  }, [api, attempt, onError]);
+  }, [api, attempt]);
 
   const family = families?.find((entry) => entry.id === selectedFamily) || families?.[0];
   const familyId = family?.id;
@@ -67,10 +67,9 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
       .catch((error) => {
         if (!active || error.name === "AbortError") return;
         setChildLoad({ familyId, failed: true });
-        onError(error);
       });
     return () => { active = false; };
-  }, [api, familyId, childAttempt, onError]);
+  }, [api, familyId, childAttempt]);
 
   function toggleSidebar() {
     const next = !collapsed;
@@ -92,22 +91,20 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   }
 
   const retryFamilies = useCallback(() => {
-    notify(null);
     setLoadFailed(false);
     setAttempt((current) => current + 1);
-  }, [notify]);
+  }, []);
 
   const retryChildren = useCallback(() => {
-    notify(null);
     setChildLoad(null);
     setChildAttempt((current) => current + 1);
-  }, [notify]);
+  }, []);
 
   const createFamily = useCallback(async (data) => {
     const created = await api(familiesPath, { method: "POST", data });
     setFamilies((entries) => [...entries, created]);
     onSelectFamily(created.id);
-    notify(null);
+    notify("Keluarga dibuat.");
   }, [api, notify, onSelectFamily]);
 
   async function acceptInvitation() {
@@ -115,13 +112,13 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
     try {
       joined = await api("/family-invitations/accept", { method: "POST", data: { token: invitation } });
     } catch (error) {
-      if (invitationSettled(error.status)) onInvitationAccepted();
+      if (invitationSettled(error.status)) onInvitationSettled(true);
       throw error;
     }
-    onInvitationAccepted();
+    onInvitationSettled();
     setMembersVersion((current) => current + 1);
-    setFamilies(await api(familiesPath));
     onSelectFamily(joined.family_id);
+    retryFamilies();
     notify("Berhasil bergabung ke keluarga.");
   }
 
@@ -131,7 +128,7 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
       ? { familyId, entries: [...current.entries.filter((entry) => entry.id !== created.id), created] }
       : current);
     onSelectChild(created.id);
-    notify(null);
+    notify("Profil anak ditambahkan.");
   }
 
   const openAddChild = useCallback((event) => {
@@ -157,23 +154,24 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
         families, family, children, child, timezone, onSelectFamily, onSelectChild, collapsed, toggleSidebar,
         openAddChild, signOut, loggingOut, addChildButton,
       }} />
+      {confirmation}
       <main className="workspace-content">
-        {status}
-        {families && invitation && <ActionForm className="invitation-banner" action={acceptInvitation} onError={onError}
+        {banner}
+        {families && invitation && <ActionForm className="invitation-banner" action={acceptInvitation}
           submitLabel="Terima undangan" actions={
-            <button type="button" className="quiet" onClick={onInvitationAccepted}>Abaikan</button>
+            <button type="button" className="quiet" onClick={() => onInvitationSettled()}>Abaikan</button>
           }>
           <p>Kamu membuka tautan undangan keluarga.</p>
         </ActionForm>}
         <WorkspaceContext.Provider value={workspace}>{page}</WorkspaceContext.Provider>
-        {dialogTrigger && family && <AddChildDialog {...{ createChild, timezone, onError }} onClose={closeAddChild} />}
+        {dialogTrigger && family && <AddChildDialog {...{ createChild, timezone }} onClose={closeAddChild} />}
       </main>
     </div>
   );
 }
 
 function FamilyLoading({ loadFailed, retryFamilies }) {
-  return loadFailed ? <button type={buttonType} onClick={retryFamilies}>Coba lagi</button>
+  return loadFailed ? <SectionLoadError onRetry={retryFamilies}>Ruang keluarga belum bisa dimuat.</SectionLoadError>
     : <output className="status-text">Memuat ruang keluarga…</output>;
 }
 
@@ -188,13 +186,13 @@ export function ImmunizationPage() {
 function ChildPage({ Panel, description }) {
   const workspace = useContext(WorkspaceContext);
   const { api, onError, notify, families, family, timezone, children, child, childLoadFailed, retryChildren, openAddChild } = workspace;
-  if (!families || !timezone) return <FamilyLoading {...workspace} />;
+  if (!families || !timezone || workspace.loadFailed) return <FamilyLoading {...workspace} />;
   if (child) return <Panel key={child.id} {...{ child, timezone, api, onError, notify }} />;
   return (
     <section className="empty-panel">
-      <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
+      <h1>{family ? "Profil anak" : "Mulai catatan keluarga"}</h1>
       {family && !children && !childLoadFailed && <output className="status-text">Memuat profil anak…</output>}
-      {childLoadFailed && <button type={buttonType} onClick={retryChildren}>Muat profil anak</button>}
+      {childLoadFailed && <SectionLoadError onRetry={retryChildren}>Profil anak belum bisa dimuat.</SectionLoadError>}
       {family && children?.length === 0 && <>
         <p>{description}</p>
         <button type={buttonType} aria-haspopup="dialog" onClick={openAddChild}>Tambah anak</button>
@@ -209,10 +207,12 @@ function ChildPage({ Panel, description }) {
 
 export function FamilyPage() {
   const workspace = useContext(WorkspaceContext);
-  return workspace.families ? <FamilyPanel {...workspace} /> : <FamilyLoading {...workspace} />;
+  return workspace.families && !workspace.loadFailed ? <FamilyPanel {...workspace} /> : <FamilyLoading {...workspace} />;
 }
 
 export function AccountPage() {
-  const { api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled } = useContext(WorkspaceContext);
+  const workspace = useContext(WorkspaceContext);
+  const { api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled } = workspace;
+  if (workspace.loadFailed) return <FamilyLoading {...workspace} />;
   return <AccountPanel {...{ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }} />;
 }

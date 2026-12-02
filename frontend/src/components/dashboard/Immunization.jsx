@@ -3,6 +3,7 @@ import { characterFor } from "../../utils/characters";
 import { formatDate, todayIn } from "../../utils/dates";
 import { doseLabel, doseTiming, statusMeta } from "../../utils/immunization";
 import useConfirm from "../common/ConfirmDialog";
+import { SectionLoadError } from "../common/Feedback";
 import ChildHeader from "./ChildHeader";
 import ImmunizationDialog from "./ImmunizationDialog";
 
@@ -153,10 +154,9 @@ export default function Immunization({ child, timezone, api, onError, notify }) 
       if (!active || error.name === "AbortError") return;
       setFailed(true);
       setRefreshing(false);
-      onError(error);
     });
     return () => { active = false; };
-  }, [api, path, attempt, onError]);
+  }, [api, path, attempt]);
 
   useEffect(() => {
     if (refreshing || !refreshTrigger.current) return;
@@ -214,12 +214,12 @@ export default function Immunization({ child, timezone, api, onError, notify }) 
       <ChildHeader {...{ child, character, today }}>
         <h2 ref={heading} tabIndex={-1}>Imunisasi</h2>
       </ChildHeader>
-      {failed && <button type="button" className="secondary immunization-retry" onClick={() => { notify(null); refresh(); }}>
-        Muat ulang jadwal
-      </button>}
+      {failed && <SectionLoadError onRetry={(event) => refresh(event.currentTarget)}>
+        Jadwal imunisasi belum bisa dimuat.
+      </SectionLoadError>}
       {!failed && !view && <output className="status-text">Memuat jadwal imunisasi…</output>}
       {view && <Schedule {...{ view, child }} onEdit={openEditor} onRemove={remove} busy={refreshing || failed || removing} />}
-      {editing && <ImmunizationDialog {...{ child, view, today, onError }} dose={editing.dose} onSave={save}
+      {editing && <ImmunizationDialog {...{ child, view, today }} dose={editing.dose} onSave={save}
         onClose={() => { restoreFocus(editing.trigger); setEditing(null); }} />}
       {confirmDialog}
     </article>

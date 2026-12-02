@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { ageInMonths, formatDate, todayIn } from "../../utils/dates";
 import { characterFor } from "../../utils/characters";
 import { growthNote, metrics } from "../../utils/measurements";
+import { SectionLoadError } from "../common/Feedback";
 import ChildHeader from "./ChildHeader";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
 import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
 
-export default function ChildDashboard({ child, timezone, api, onError, notify }) {
+export default function ChildDashboard({ child, timezone, api, notify }) {
   const [data, setData] = useState(null);
   const [curves, setCurves] = useState(undefined);
   const [editing, setEditing] = useState(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [curvesAttempt, setCurvesAttempt] = useState(0);
   const recordButton = useRef(null);
   const path = "/children/" + child.id;
 
@@ -26,7 +28,7 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
         if (!controller.signal.aborted) setCurves(null);
       });
     return () => controller.abort();
-  }, []);
+  }, [curvesAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -36,10 +38,19 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
       }).catch((error) => {
         if (!active) return;
         setLoadFailed(error.name !== "AbortError");
-        onError(error);
       });
     return () => { active = false; };
-  }, [api, path, attempt, onError]);
+  }, [api, path, attempt]);
+
+  function retryCurves() {
+    setCurves(undefined);
+    setCurvesAttempt((current) => current + 1);
+  }
+
+  function retryRecords() {
+    setLoadFailed(false);
+    setAttempt((current) => current + 1);
+  }
 
   function closeEditor() {
     setEditing(undefined);
@@ -79,30 +90,27 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
       <ChildHeader {...{ child, character, today }}
         action={data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}>
         {latest ? <p className="growth-note">
-          {note || (curves !== undefined && "Perbandingan WHO belum tersedia.")}
+          {note || (curves && "Perbandingan WHO belum tersedia.")}
           <time className="muted" dateTime={latest.measured_on.slice(0, 10)}>
             {formatDate.format(new Date(latest.measured_on))}
           </time>
         </p> : data && <p className="muted">Belum ada pengukuran.</p>}
       </ChildHeader>
-      {!data && (loadFailed ? <button type="button" onClick={() => {
-        notify(null);
-        setLoadFailed(false);
-        setAttempt(attempt + 1);
-      }}>Muat ulang catatan</button> : <output className="status-text">Memuat catatan anak…</output>)}
+      {loadFailed && <SectionLoadError onRetry={retryRecords}>Catatan anak belum bisa dimuat.</SectionLoadError>}
+      {!data && !loadFailed && <output className="status-text">Memuat catatan anak…</output>}
       {data && (
         <>
-          {editing !== undefined && <MeasurementEditor key={editing?.id || "new"} {...{ child, timezone, onError }}
+          {editing !== undefined && <MeasurementEditor key={editing?.id || "new"} {...{ child, timezone }}
             record={editing} onSave={saveMeasurement} onCancel={closeEditor} />}
           <div className="growth-grid">
-            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} onError={onError} />
+            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} retryCurves={retryCurves} />
             <section className="sheet reading-panel" aria-labelledby="latest-title">
               <h2 id="latest-title">Ukuran terakhir</h2>
               <LatestMeasurements records={data.records} />
               <MeasurementHistory records={data.records} onEdit={setEditing} />
             </section>
           </div>
-          <Milestones milestones={data.milestones} age={ageInMonths(child.birth_date, today)} onSave={saveMilestone} onError={onError} />
+          <Milestones milestones={data.milestones} age={ageInMonths(child.birth_date, today)} onSave={saveMilestone} />
         </>
       )}
     </article>

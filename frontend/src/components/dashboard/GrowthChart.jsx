@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ageInMonths, formatNumber } from "../../utils/dates";
 import { growthTicks, metrics } from "../../utils/measurements";
+import { SectionLoadError } from "../common/Feedback";
 
-export default function GrowthChart({ child, records, curves, tone, onError }) {
+export default function GrowthChart({ child, records, curves, tone, retryCurves }) {
   const [metric, setMetric] = useState("weight_kg");
+  const [drawFailed, setDrawFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const chart = useRef(null);
 
   const standard = curves?.[child.sex]?.[metric];
@@ -15,12 +18,18 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
   useEffect(() => {
     const canvas = chart.current;
     const draw = () => {
-      if (canvas.clientWidth > 0) drawChart(canvas, standard, plotted, metrics[metric].unit, tone);
+      if (canvas.clientWidth <= 0) return;
+      try {
+        drawChart(canvas, standard, plotted, metrics[metric].unit, tone);
+        setDrawFailed(false);
+      } catch {
+        setDrawFailed(true);
+      }
     };
     draw();
     let active = true;
-    document.fonts.ready.then(() => { if (active) draw(); }).catch((error) => {
-      if (active) onError(error);
+    document.fonts.ready.then(() => { if (active) draw(); }).catch(() => {
+      if (active) setDrawFailed(true);
     });
     const watcher = new ResizeObserver(draw);
     watcher.observe(canvas);
@@ -28,7 +37,12 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
       active = false;
       watcher.disconnect();
     };
-  }, [metric, standard, plotted, tone, onError]);
+  }, [metric, standard, plotted, tone, attempt]);
+
+  function retry() {
+    if (curves === null) retryCurves();
+    setAttempt((current) => current + 1);
+  }
 
   return (
     <section className="sheet" aria-labelledby="growth-title">
@@ -53,7 +67,8 @@ export default function GrowthChart({ child, records, curves, tone, onError }) {
           <span className="mobile-copy" aria-hidden="true">Rujukan WHO (±2 SD)</span>
         </span>}
       </p>
-      {curves === null && <p className="muted">Kurva rujukan belum bisa dimuat.</p>}
+      {drawFailed && <SectionLoadError onRetry={retry}>Grafik pertumbuhan belum bisa ditampilkan.</SectionLoadError>}
+      {!drawFailed && curves === null && <SectionLoadError onRetry={retryCurves}>Kurva rujukan belum bisa dimuat.</SectionLoadError>}
       {plotted.length < series.length && <p className="muted">Pengukuran setelah usia 24 bulan tersedia di riwayat.</p>}
       {curves === undefined && <output className="status-text muted">Memuat kurva WHO…</output>}
     </section>
