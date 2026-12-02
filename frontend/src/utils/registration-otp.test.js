@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { messageFor, request } from "../services/api.js";
+import * as api from "../services/api.js";
+
+const { messageFor, request } = api;
 
 test("OTP is opt-in and only a successful status can turn it on", async () => {
   const { registrationOTP } = await import("./registration-otp.js");
@@ -51,6 +53,38 @@ test("localizes invitation, password, profile, and Google errors for their speci
     assert.equal(messageFor(path, status, "other"), expected, `${path} ${status}`);
     assert.equal(messageFor(path, 403), "Akun ini tidak memiliki akses.", path);
   }
+});
+
+test("localizes authkit password errors only on the three new-password routes", () => {
+  const cases = [
+    ["password must be at least 8 characters long", "Kata sandi minimal 8 karakter."],
+    ["password must contain at least 1 lowercase letter (a-z)", "Kata sandi perlu minimal 1 huruf kecil."],
+    ["password must contain at least 1 uppercase letter (A-Z)", "Kata sandi perlu minimal 1 huruf besar."],
+    ["password must contain at least 1 number (0-9)", "Kata sandi perlu minimal 1 angka."],
+    ["password must contain at least 1 symbol (!@#$%^&*...)", "Kata sandi perlu minimal 1 simbol (misalnya ! @ # $)."],
+    ["password must be at most 72 bytes long", "Kata sandi maksimal 72 byte."],
+  ];
+  for (const [error, expected] of cases) {
+    assert.equal(messageFor("/user/register", 400, error), expected);
+    assert.equal(messageFor("/user/change/password", 400, error), expected);
+    assert.equal(messageFor("/user/reset-password", 400, error), expected);
+    assert.equal(messageFor("/user/login", 400, error), "Periksa kembali data yang diisi.");
+    assert.equal(messageFor("/user/register", 403, error), "Akun ini tidak memiliki akses.");
+  }
+});
+
+test("only password or identifier failures from registration return users to their details", () => {
+  const { registrationDetailsIssue } = api;
+  const path = "/user/register";
+  const weak = "password must contain at least 1 lowercase letter (a-z)";
+  const duplicate = "email or phone already exists";
+  assert.deepEqual(registrationDetailsIssue(path, 400, weak), { password: "Kata sandi perlu minimal 1 huruf kecil." });
+  assert.deepEqual(registrationDetailsIssue(path, 409, duplicate), { form: "Email atau nomor HP sudah terdaftar." });
+  assert.equal(messageFor(path, 409, duplicate), "Data ini sudah terdaftar.");
+  assert.equal(registrationDetailsIssue(path, 400, "invalid or expired OTP"), undefined);
+  assert.equal(registrationDetailsIssue(path, 400, "too many OTP attempts"), undefined);
+  assert.equal(registrationDetailsIssue("/user/login", 400, weak), undefined);
+  assert.equal(registrationDetailsIssue("/user", 409, duplicate), undefined);
 });
 
 test("uses generic messages for remaining statuses without exposing server errors", () => {

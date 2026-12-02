@@ -3,6 +3,55 @@ export const phoneMaxLength = 15;
 export const phonePattern = String.raw`(?:[0-9]{${phoneMinLength},${phoneMaxLength}}|\+[0-9]{${phoneMinLength - 1},${phoneMaxLength - 1}})`;
 export const otpLength = 6;
 export const otpPattern = `[0-9]{${otpLength}}`;
+export const passwordMaxLength = 64;
+export const passwordHint = "Minimal 8 karakter, berisi huruf besar, huruf kecil, angka, dan simbol.";
+
+const passwordEncoder = new TextEncoder();
+const passwordRules = [
+  {
+    fails: (value) => passwordEncoder.encode(value).length > 72,
+    error: "password must be at most 72 bytes long",
+    message: "Kata sandi maksimal 72 byte.",
+  },
+  {
+    fails: (value) => [...value].length < 8,
+    error: "password must be at least 8 characters long",
+    message: "Kata sandi minimal 8 karakter.",
+  },
+  {
+    fails: (value) => [...value].length > passwordMaxLength,
+    message: `Kata sandi maksimal ${passwordMaxLength} karakter.`,
+  },
+  {
+    fails: (value) => !/[a-z]/.test(value),
+    error: "password must contain at least 1 lowercase letter (a-z)",
+    message: "Kata sandi perlu minimal 1 huruf kecil.",
+  },
+  {
+    fails: (value) => !/[A-Z]/.test(value),
+    error: "password must contain at least 1 uppercase letter (A-Z)",
+    message: "Kata sandi perlu minimal 1 huruf besar.",
+  },
+  {
+    fails: (value) => !/\d/.test(value),
+    error: "password must contain at least 1 number (0-9)",
+    message: "Kata sandi perlu minimal 1 angka.",
+  },
+  {
+    fails: (value) => !/[^a-zA-Z\d]/.test(value),
+    error: "password must contain at least 1 symbol (!@#$%^&*...)",
+    message: "Kata sandi perlu minimal 1 simbol (misalnya ! @ # $).",
+  },
+];
+
+export function passwordProblem(password) {
+  return passwordRules.find(({ fails }) => fails(password))?.message ?? "";
+}
+
+export function passwordErrorMessage(error) {
+  if (!error) return undefined;
+  return passwordRules.find((rule) => rule.error === error)?.message;
+}
 
 export function sanitizePhone(value) {
   const cleaned = value.replace(/[^0-9+]/g, "");
@@ -27,6 +76,7 @@ export function trimmedName(raw, min, max) {
 
 export function fieldMessage(field) {
   const state = field.validity;
+  if (field.dataset?.passwordPolicy !== undefined && !state.valueMissing) return passwordProblem(field.value);
   if (state.valid) return "";
   const format = formatMessage(field, state);
   if (format) return format;

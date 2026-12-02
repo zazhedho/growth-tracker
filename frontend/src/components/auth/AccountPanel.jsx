@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { passwordHint, passwordMaxLength } from "../../utils/form-validation";
 import { profileUpdate } from "../../utils/profile";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
@@ -141,7 +142,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           <Field label="Kata sandi saat ini" name="current_password" type="password" required
             autoComplete="current-password" minLength={8} maxLength={64} />
           <Field label="Kata sandi baru" name="new_password" type="password" required
-            autoComplete="new-password" minLength={8} maxLength={64} />
+            autoComplete="new-password" maxLength={passwordMaxLength} data-password-policy="" hint={passwordHint} />
         </ActionForm>
       </section>
       {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">

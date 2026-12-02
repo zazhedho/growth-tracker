@@ -2,6 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as validation from "./form-validation.js";
 
+const lowercaseMessage = "Kata sandi perlu minimal 1 huruf kecil.";
+
+test("new passwords report the first unmet rule in authkit order", () => {
+  const { passwordProblem } = validation;
+  const cases = [
+    ["Ab1!", "Kata sandi minimal 8 karakter."],
+    ["Aa1éééé", "Kata sandi minimal 8 karakter."],
+    ["12345678", lowercaseMessage],
+    ["ABCDEFGH1!", lowercaseMessage],
+    ["abcdefgh", "Kata sandi perlu minimal 1 huruf besar."],
+    ["Abcdefg!", "Kata sandi perlu minimal 1 angka."],
+    ["Abcdefg1", "Kata sandi perlu minimal 1 simbol (misalnya ! @ # $)."],
+    ["Abcdefg1!", ""],
+    ["Abcdef1é", ""],
+    ["Abcdef1é" + "é".repeat(31) + "x", ""],
+    ["Abcdef1é" + "é".repeat(32), "Kata sandi maksimal 72 byte."],
+    ["é".repeat(37), "Kata sandi maksimal 72 byte."],
+    ["Abcdefg1!" + "x".repeat(55), ""],
+    ["Abcdefg1!" + "x".repeat(56), "Kata sandi maksimal 64 karakter."],
+  ];
+  for (const [password, message] of cases) assert.equal(passwordProblem(password), message, password);
+});
+
+test("field validation applies the password policy only to marked inputs", () => {
+  const field = { type: "text", value: "12345678", validity: { valid: true } };
+  const dataset = { passwordPolicy: "" };
+  assert.equal(validation.fieldMessage(field), "");
+  assert.equal(validation.fieldMessage({ ...field, dataset }), lowercaseMessage);
+  assert.equal(validation.fieldMessage({ ...field, dataset, value: "", validity: { valueMissing: true } }), "Wajib diisi.");
+});
+
 test("phone sanitizing keeps digits and at most one leading plus", () => {
   const { sanitizePhone } = validation;
   assert.equal(sanitizePhone("08ab12-34 56x78"), "0812345678");
