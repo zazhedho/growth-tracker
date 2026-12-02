@@ -2,8 +2,10 @@ function phoneKey(value) {
   return value.replace(/\D/g, "").replace(/^0/, "62");
 }
 
-export function showGooglePasswordHelp(profile) {
-  return profile?.login_provider === "google";
+export function needsFirstPassword(profile) {
+  if (profile?.login_provider !== "google") return false;
+  if (!profile.password_changed_at) return true;
+  return Math.abs(Date.parse(profile.password_changed_at) - Date.parse(profile.created_at)) <= 3_000;
 }
 
 export function profileUpdate(saved, { name, phone, current_password }) {

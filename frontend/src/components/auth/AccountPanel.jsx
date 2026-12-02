@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { messageFor, request } from "../../services/api";
 import { passwordHint, passwordMaxLength } from "../../utils/form-validation";
-import { profileUpdate, showGooglePasswordHelp } from "../../utils/profile";
+import { needsFirstPassword, profileUpdate } from "../../utils/profile";
 import { remainingSeconds } from "../../utils/registration-otp";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
@@ -34,7 +34,7 @@ function usePasswordSetup(email, notify, onError) {
       const sentAt = Date.now();
       setNow(sentAt);
       setDeadline(sentAt + 60_000);
-      notify(`Tautan untuk membuat kata sandi sudah dikirim ke ${email}. Cek juga folder spam.`);
+      notify(`Tautan sudah dikirim ke ${email}. Buka email tersebut untuk membuat kata sandi, dan cek juga folder spam.`);
     } catch (error) {
       onError(error);
     } finally {
@@ -48,11 +48,30 @@ function usePasswordSetup(email, notify, onError) {
 
 function PasswordSetupButton({ setup, className = "secondary" }) {
   const { send, sending, seconds } = setup;
-  const label = seconds > 0 ? `Kirim ulang dalam ${seconds} dtk` : "Kirim tautan buat kata sandi";
+  const label = seconds > 0 ? `Kirim ulang dalam ${seconds} dtk` : "Kirim tautan ke email";
   return (
     <button className={className} type="button" disabled={sending || seconds > 0} onClick={send}>
       {sending ? "Sedang mengirim…" : label}
     </button>
+  );
+}
+
+function PasswordSection({ needsPassword, email, setup, onChange, onError }) {
+  return (
+    <section className="sheet account-sheet" aria-labelledby="password-title">
+      <h2 id="password-title">{needsPassword ? "Buat kata sandi" : "Ubah kata sandi"}</h2>
+      {needsPassword ? <div className="account-password-help">
+        <p className="muted">
+          Akun ini masuk menggunakan Google. Kami akan mengirim tautan ke <strong>{email}</strong> untuk membuat kata sandi pertama kamu.
+        </p>
+        <PasswordSetupButton setup={setup} />
+      </div> : <ActionForm action={onChange} onError={onError} submitLabel="Simpan kata sandi">
+        <Field label="Kata sandi saat ini" name="current_password" type="password" required
+          autoComplete="current-password" minLength={8} maxLength={64} />
+        <Field label="Kata sandi baru" name="new_password" type="password" required
+          autoComplete="new-password" maxLength={passwordMaxLength} data-password-policy="" hint={passwordHint} />
+      </ActionForm>}
+    </section>
   );
 }
 
@@ -67,7 +86,8 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   const [confirm, confirmDialog] = useConfirm();
   const editingProfile = phone !== null;
   const phoneChanged = editingProfile && Boolean(profileUpdate(profile, { phone }).phone);
-  const googlePasswordHelp = showGooglePasswordHelp(profile);
+  const needsPassword = needsFirstPassword(profile);
+  const phoneChangeBlocked = phoneChanged && needsPassword;
   const passwordSetup = usePasswordSetup(profile?.email, notify, onError);
 
   useEffect(() => {
@@ -102,13 +122,23 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   }
 
   async function saveProfile(values) {
-    notify(null);
     const data = profileUpdate(profile, values);
+    if (needsPassword && data.phone) return;
+    notify(null);
     if (Object.keys(data).length) {
       setProfile({ login_provider: profile.login_provider, ...await api("/user", { method: "PUT", data }) });
       notify("Profil diperbarui.");
     }
     closeProfile();
+  }
+
+  async function savePassword(data) {
+    notify(null);
+    await changePassword(data);
+    setSessions(null);
+    setFailed(false);
+    setAttempt((value) => value + 1);
+    notify("Kata sandi diperbarui.");
   }
 
   async function removeSessions(id) {
@@ -166,6 +196,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
         </dl>}
         {editingProfile && <ActionForm action={saveProfile} onError={onError} submitLabel="Simpan profil"
+          submitDisabled={phoneChangeBlocked}
           actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
           <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
             trim required minLength={3} maxLength={100} autoFocus />
@@ -176,36 +207,17 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           </div>
           <Field label="Nomor telepon" name="phone" type="tel"
             value={phone} onInput={(event) => setPhone(event.target.value)} />
-          {phoneChanged && <>
+          {phoneChangeBlocked && <div className="actions">
+            <p className="muted">Untuk mengganti nomor telepon, buat kata sandi terlebih dahulu.</p>
+            <PasswordSetupButton setup={passwordSetup} className="quiet" />
+          </div>}
+          {phoneChanged && !needsPassword &&
             <Field label="Kata sandi saat ini" name="current_password" type="password"
-              autoComplete="current-password" required maxLength={72}
-              hint={googlePasswordHelp && "Belum punya kata sandi? Kirim tautan ke email untuk membuatnya."} />
-            {googlePasswordHelp && <div className="actions">
-              <PasswordSetupButton setup={passwordSetup} className="quiet" />
-            </div>}
-          </>}
+              autoComplete="current-password" required maxLength={72} />}
         </ActionForm>}
       </section>
-      <section className="sheet account-sheet" aria-labelledby="password-title">
-        <h2 id="password-title">Ubah kata sandi</h2>
-        {googlePasswordHelp && <div className="account-password-help">
-          <p className="muted">Akun ini masuk menggunakan Google. Kirim tautan ke email untuk membuat kata sandi pertama kali.</p>
-          <PasswordSetupButton setup={passwordSetup} />
-        </div>}
-        <ActionForm action={async (data) => {
-          notify(null);
-          await changePassword(data);
-          setSessions(null);
-          setFailed(false);
-          setAttempt((value) => value + 1);
-          notify("Kata sandi diperbarui.");
-        }} onError={onError} submitLabel="Simpan kata sandi">
-          <Field label="Kata sandi saat ini" name="current_password" type="password" required
-            autoComplete="current-password" minLength={8} maxLength={64} />
-          <Field label="Kata sandi baru" name="new_password" type="password" required
-            autoComplete="new-password" maxLength={passwordMaxLength} data-password-policy="" hint={passwordHint} />
-        </ActionForm>
-      </section>
+      <PasswordSection needsPassword={needsPassword} email={profile?.email} setup={passwordSetup}
+        onChange={savePassword} onError={onError} />
       {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">
         <h2 id="sessions-title">Perangkat aktif</h2>
         <p className="muted">Daftar perangkat belum tersedia di server ini.</p>
