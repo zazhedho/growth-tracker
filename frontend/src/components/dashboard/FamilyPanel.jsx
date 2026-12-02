@@ -8,17 +8,17 @@ const secondaryButton = { type: "button", className: "secondary" };
 
 export default function FamilyPanel({ api, families, family, onSelectFamily, createFamily, notify, membersVersion }) {
   return (
-    <article className="child-panel" aria-labelledby="family-title">
+    <article className="child-panel workspace-card-grid" aria-labelledby="family-title">
       <h1 id="family-title">Keluarga</h1>
       {families.length > 0 && <FamilyList {...{ api, families, family, onSelectFamily, membersVersion }} />}
       <div className="family-actions">
+        {family?.role === "owner" && <InvitationPanel key={family.id} {...{ api, family, notify }} />}
         <section className="sheet family-action" aria-labelledby="create-family-title">
           <h2 id="create-family-title">Buat keluarga</h2>
           <ActionForm action={createFamily} submitLabel="Buat keluarga" submitClass={secondaryButton.className}>
             <Field label="Nama keluarga" name="name" trim maxLength={80} required />
           </ActionForm>
         </section>
-        {family?.role === "owner" && <InvitationPanel key={family.id} {...{ api, family, notify }} />}
       </div>
     </article>
   );

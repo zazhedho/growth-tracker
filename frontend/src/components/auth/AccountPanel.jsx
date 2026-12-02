@@ -173,7 +173,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   }
 
   return (
-    <article className="child-panel" aria-labelledby="account-title">
+    <article className="child-panel workspace-card-grid" aria-labelledby="account-title">
       {confirmDialog}
       <div className="account-heading section-header">
         <h1 id="account-title">Akun</h1>
@@ -181,81 +181,83 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           {loggingOut ? "Sedang keluar…" : "Keluar"}
         </button>
       </div>
-      <section className="sheet account-sheet" aria-labelledby="profile-title">
-        <div className="section-header">
-          <h2 id="profile-title">Profil</h2>
-          {profile && !editingProfile && <button className="secondary" type="button"
-            ref={(button) => {
-              if (button && restoreProfileFocus.current) {
-                restoreProfileFocus.current = false;
-                button.focus();
-              }
-            }}
-            onClick={() => setPhone(profile.phone || "")}>
-            Ubah profil
-          </button>}
-        </div>
-        {profile === null && <output className="status-text">Memuat profil…</output>}
-        {profile === false && <SectionLoadError onRetry={retryProfile}>Profil belum bisa dimuat.</SectionLoadError>}
-        {profile && !editingProfile && <dl className="account-profile">
-          <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
-          <div><dt>Email</dt><dd>{profile.email || "Belum diisi"}</dd></div>
-          <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
-        </dl>}
-        {editingProfile && <ActionForm action={saveProfile} submitLabel="Simpan profil"
-          submitDisabled={phoneChangeBlocked}
-          actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
-          <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
-            trim required minLength={3} maxLength={100} autoFocus />
-          <div className="field account-email">
-            <strong>Email</strong>
-            <p>{profile.email || "Belum diisi"}</p>
-            <p className="muted">Email digunakan untuk masuk dan tidak dapat diubah di sini.</p>
+      <div className="account-card-stack">
+        <section className="sheet account-sheet" aria-labelledby="profile-title">
+          <div className="section-header">
+            <h2 id="profile-title">Profil</h2>
+            {profile && !editingProfile && <button className="secondary" type="button"
+              ref={(button) => {
+                if (button && restoreProfileFocus.current) {
+                  restoreProfileFocus.current = false;
+                  button.focus();
+                }
+              }}
+              onClick={() => setPhone(profile.phone || "")}>
+              Ubah profil
+            </button>}
           </div>
-          <Field label="Nomor telepon" name="phone" type="tel"
-            value={phone} onInput={(event) => setPhone(event.target.value)} />
-          {phoneChangeBlocked && <div className="actions">
-            <p className="muted">Untuk mengganti nomor telepon, buat kata sandi terlebih dahulu.</p>
-            <PasswordSetupButton setup={passwordSetup} className="quiet" />
-          </div>}
-          {phoneChanged && !needsPassword &&
-            <Field label="Kata sandi saat ini" name="current_password" type="password"
-              autoComplete="current-password" required maxLength={72} />}
-        </ActionForm>}
-      </section>
+          {profile === null && <output className="status-text">Memuat profil…</output>}
+          {profile === false && <SectionLoadError onRetry={retryProfile}>Profil belum bisa dimuat.</SectionLoadError>}
+          {profile && !editingProfile && <dl className="account-profile">
+            <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
+            <div><dt>Email</dt><dd>{profile.email || "Belum diisi"}</dd></div>
+            <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
+          </dl>}
+          {editingProfile && <ActionForm action={saveProfile} submitLabel="Simpan profil"
+            submitDisabled={phoneChangeBlocked}
+            actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
+            <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
+              trim required minLength={3} maxLength={100} autoFocus />
+            <div className="field account-email">
+              <strong>Email</strong>
+              <p>{profile.email || "Belum diisi"}</p>
+              <p className="muted">Email digunakan untuk masuk dan tidak dapat diubah di sini.</p>
+            </div>
+            <Field label="Nomor telepon" name="phone" type="tel"
+              value={phone} onInput={(event) => setPhone(event.target.value)} />
+            {phoneChangeBlocked && <div className="actions">
+              <p className="muted">Untuk mengganti nomor telepon, buat kata sandi terlebih dahulu.</p>
+              <PasswordSetupButton setup={passwordSetup} className="quiet" />
+            </div>}
+            {phoneChanged && !needsPassword &&
+              <Field label="Kata sandi saat ini" name="current_password" type="password"
+                autoComplete="current-password" required maxLength={72} />}
+          </ActionForm>}
+        </section>
+        {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">
+          <h2 id="sessions-title">Perangkat aktif</h2>
+          <p className="muted">Daftar perangkat belum tersedia di server ini.</p>
+        </section>}
+        {sessionsEnabled && <section className="sheet" aria-labelledby="sessions-title" aria-busy={revoking}>
+          <div className="section-header">
+            <h2 id="sessions-title">Perangkat aktif</h2>
+            {sessions?.some((session) => !session.is_current_session) &&
+              <button type="button" className="secondary" disabled={revoking} onClick={() => removeSessions()}>
+                Keluar dari perangkat lain
+              </button>}
+          </div>
+          {revoking && <output className="status-text">Sedang mengakhiri sesi…</output>}
+          {failed && <SectionLoadError onRetry={retrySessions}>Daftar perangkat belum bisa dimuat.</SectionLoadError>}
+          {!sessions && !failed && <output className="status-text">Memuat perangkat…</output>}
+          {sessions?.length === 0 && <p>Belum ada sesi perangkat.</p>}
+          {sessions?.length > 0 && <ul className="session-list">
+            {sessions.map((session) => (
+              <li key={session.session_id}>
+                <div>
+                  <strong>{session.device_info || "Perangkat"}</strong>
+                  <p className="muted">Aktif {deviceDate.format(new Date(session.last_activity))}</p>
+                </div>
+                {session.is_current_session ? <span className="chip">Perangkat ini</span>
+                  : <button type="button" className="quiet" disabled={revoking} onClick={() => removeSessions(session.session_id)}>
+                    Akhiri sesi
+                  </button>}
+              </li>
+            ))}
+          </ul>}
+        </section>}
+      </div>
       <PasswordSection needsPassword={needsPassword} email={profile?.email} setup={passwordSetup}
         onChange={savePassword} />
-      {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">
-        <h2 id="sessions-title">Perangkat aktif</h2>
-        <p className="muted">Daftar perangkat belum tersedia di server ini.</p>
-      </section>}
-      {sessionsEnabled && <section className="sheet" aria-labelledby="sessions-title" aria-busy={revoking}>
-        <div className="section-header">
-          <h2 id="sessions-title">Perangkat aktif</h2>
-          {sessions?.some((session) => !session.is_current_session) &&
-            <button type="button" className="secondary" disabled={revoking} onClick={() => removeSessions()}>
-              Keluar dari perangkat lain
-            </button>}
-        </div>
-        {revoking && <output className="status-text">Sedang mengakhiri sesi…</output>}
-        {failed && <SectionLoadError onRetry={retrySessions}>Daftar perangkat belum bisa dimuat.</SectionLoadError>}
-        {!sessions && !failed && <output className="status-text">Memuat perangkat…</output>}
-        {sessions?.length === 0 && <p>Belum ada sesi perangkat.</p>}
-        {sessions?.length > 0 && <ul className="session-list">
-          {sessions.map((session) => (
-            <li key={session.session_id}>
-              <div>
-                <strong>{session.device_info || "Perangkat"}</strong>
-                <p className="muted">Aktif {deviceDate.format(new Date(session.last_activity))}</p>
-              </div>
-              {session.is_current_session ? <span className="chip">Perangkat ini</span>
-                : <button type="button" className="quiet" disabled={revoking} onClick={() => removeSessions(session.session_id)}>
-                  Akhiri sesi
-                </button>}
-            </li>
-          ))}
-        </ul>}
-      </section>}
     </article>
   );
 }

@@ -300,6 +300,7 @@ Each ribbon has a light ground and a saturated partner tone. The ground fills th
 ## Layout
 
 - **Workspace:** a two-column grid. The ink sidebar is clamp(16.5rem, 21vw, 19rem) wide, sticky, and full viewport height. The content column is padded clamp(1.25rem, 3.2vw, 3.1rem) and capped at 90rem.
+- **Workspace card grid:** at 54rem of available workspace content, account and family sheets use 3fr / 2fr columns with top-aligned cards and the 1.5rem panel gap. Page headings span both columns. Akun stacks Profil and Perangkat aktif in the wider left column, with the password card at the top of the right column. The stacked layout keeps the same reading and keyboard order. Keluarga places Undang anggota above Buat keluarga for owners. The measurement editor and upcoming immunizations with fewer than two entries cap at 42rem at the same threshold. Below the threshold, the stacked family page caps at 34.5rem above the mobile breakpoint.
 - **Child panel:** the header row holds the name plate, birthday chip and a one-line growth note, with the pink record button on the right. Below it is the growth grid: the chart sheet takes 2fr and the latest-figures and history sheet takes minmax(15rem, 1fr), with a 1rem gap.
 - **Auth:** a single 61rem panel split 1.15fr / 1fr. The ink intro shows three ribbon-backed animal faces and the form sits on the sheet.
 - **Rhythm:** gaps step through 0.35rem, 0.5rem, 0.75rem, 1rem and 1.5rem. Sheets pad at clamp(0.9rem, 2vw, 1.65rem).

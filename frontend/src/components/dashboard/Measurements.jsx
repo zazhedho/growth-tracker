@@ -19,7 +19,7 @@ export function LatestMeasurements({ records }) {
 export function MeasurementEditor({ child, timezone, record, onSave, onCancel }) {
   const today = todayIn(timezone);
   return (
-    <section className="sheet" aria-labelledby="measurement-title">
+    <section className="sheet measurement-editor" aria-labelledby="measurement-title">
       <h2 id="measurement-title">{record ? "Koreksi pengukuran" : "Catat pengukuran"}</h2>
       <ActionForm className="record-form" action={onSave} submitLabel="Simpan pengukuran" requiredGroup={Object.keys(metrics)}
         actions={<button type="button" className="quiet" onClick={onCancel}>Batal</button>}>
