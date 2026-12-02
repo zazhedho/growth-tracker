@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -205,6 +206,29 @@ func TestOptionalDoseWaitsAndStaysOutOfNext(t *testing.T) {
 	}
 	if len(view.Next) != 0 {
 		t.Fatalf("next = %+v, want empty", view.Next)
+	}
+}
+
+func TestBandsOrderDosesByDueDate(t *testing.T) {
+	repo, svc := fixture(t, "2024-01-01", "2024-01-01")
+	repo.addSeries("z", "default", "default", ageDose(1, 2, domainimmunization.Month),
+		ageDose(2, 4, domainimmunization.Month), domainimmunization.Dose{DoseNumber: 3})
+	repo.addSeries("a", "default", "default", ageDose(1, 3, domainimmunization.Month),
+		ageDose(2, 4, domainimmunization.Month), domainimmunization.Dose{DoseNumber: 3})
+
+	bands := list(t, svc).Bands
+	if len(bands) != 2 || bands[0].Label != "1–<12 bulan" || bands[1].Label != "Dosis lanjutan" {
+		t.Fatalf("unexpected bands: %+v", bands)
+	}
+	wants := [][]string{{"z1", "a1", "z2", "a2"}, {"z3", "a3"}}
+	for i, band := range bands {
+		got := make([]string, 0, len(band.Doses))
+		for _, dose := range band.Doses {
+			got = append(got, dose.VaccineCode+strconv.Itoa(dose.DoseNumber))
+		}
+		if !slices.Equal(got, wants[i]) {
+			t.Errorf("%s doses = %v, want %v", band.Label, got, wants[i])
+		}
 	}
 }
 

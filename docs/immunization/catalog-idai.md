@@ -36,7 +36,7 @@ The cell colours mean the following, and map to the catalog fields like this:
 | `polio-opv` | Polio tetes (bOPV) | yes, at 0–1, 2, 3 and 4 months ([KMK1098] p6) | – | |
 | `ipv` | Polio suntik (IPV) | yes, at 4 and 9 months ([KMK1098] p6). Heksavalen (DPT-HB-Hib-IPV) replaces DPT-HB-Hib and IPV: some provinces from 2025, nationwide from 2026 ([KMK345] Diktum KESATU–KEDUA, [KMK932]). | – | IDAI shows IPV only in its note: "minimal 2x IPV … usia 4 dan 9 bulan" [IDAI-K]. |
 | `bcg` | BCG | yes, at 1 month ([KMK1098] p6) | – | |
-| `dtp` | DTP / Td / Tdap | yes, via DPT-HB-Hib or heksavalen at 2, 3 and 4 months, plus 18 months; DT at 7 years and Td at 8 and 11 years (school, [KMK1098] p7) | – | |
+| `dtp` | DPT / Td / Tdap | yes, via DPT-HB-Hib or heksavalen at 2, 3 and 4 months, plus 18 months; DT at 7 years and Td at 8 and 11 years (school, [KMK1098] p7) | – | |
 | `hib` | Hib | yes, via DPT-HB-Hib or heksavalen | – | |
 | `pcv` | Pneumokokus (PCV) | yes, at 2, 3 and 12 months ([KMK1098] p6–7) | – | |
 | `rotavirus` | Rotavirus | yes, at 2, 3 and 4 months ([KMK1098] p6) | – | |
@@ -95,15 +95,15 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
 
 [IDAI-K]: from 3 months of age, a tuberculin test is needed first. This is shown as a note on the dose. See A3.
 
-### DTP: series `default`
+### DPT: series `default`
 
 | dose | timing | optimal | catch-up until | source |
 |---|---|---|---|---|
-| DTP-1 | 2 months (min 6 weeks) | → 3 months | → 5 years (the yellow cells reach the "4" column) | [IDAI-T]; [IDAI-K] DTP |
-| DTP-2 | 3 months | → 4 months | → 5 years | [IDAI-T] |
-| DTP-3 | 4 months | → 5 months | → 5 years | [IDAI-T] |
-| DTP-4 (booster) | 18 months | → 24 months | → 5 years | [IDAI-T]; [KMK1098] p7 |
-| DTP-5 (booster) | 5 years | → 8 years (the "5" booster spans 5–7) | → 10 years (yellow 8–9) | [IDAI-T]; [IDAI-K] "5-7 tahun" |
+| DPT-1 | 2 months (min 6 weeks) | → 3 months | → 5 years (the yellow cells reach the "4" column) | [IDAI-T]; [IDAI-K] DTP |
+| DPT-2 | 3 months | → 4 months | → 5 years | [IDAI-T] |
+| DPT-3 | 4 months | → 5 months | → 5 years | [IDAI-T] |
+| DPT-4 (booster) | 18 months | → 24 months | → 5 years | [IDAI-T]; [KMK1098] p7 |
+| DPT-5 (booster) | 5 years | → 8 years (the "5" booster spans 5–7) | → 10 years (yellow 8–9) | [IDAI-T]; [IDAI-K] "5-7 tahun" |
 | Td/Tdap (booster) | 10 years | → 19 years (booster to 18) | – | [IDAI-T]; [IDAI-K] "10-18 tahun"; [KMK1098] p7 (DT at 7 years, Td at 8 and 11 years) |
 
 [IDAI-K] also allows DTPa heksavalen at 2, 4 and 6 months. See A4.
@@ -240,6 +240,7 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
 
 ## Owner decisions (2026-12-02): every recommendation below is approved
 
+- Display labels use DPT per Kemenkes and Buku KIA. The vaccine code stays `dtp`.
 - **A1:** schedule math uses IDAI's rule of 1 month = 30 days and 1 year = 365 days. The displayed child age stays calendar-based.
 - **A2:** rotavirus and PCV get parent-selectable series. JE uses IDAI's 9 months, with a programme note ("Program: 10 bulan").
 - **A3:** BCG `max_age` is 15 months. From 3 months the dose shows the note "perlu uji tuberkulin terlebih dahulu".
@@ -268,7 +269,7 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
   - *Recommendation:* set `max_age` to 15 months, and show a note on the dose from 3 months onward.
 - **A4, the DTPa heksavalen alternative at 2, 4 and 6 months.**
   - The catalog uses the 2, 3 and 4 month path, which is both the programme's and the chart's.
-  - A child on the 2, 4, 6 path would show DTP-2 as "Terlambat" at 4 months.
+  - A child on the 2, 4, 6 path would show DPT-2 as "Terlambat" at 4 months.
   - *Recommendation:* add a `dtpa-2-4-6` series for `dtp`, `hb`, `hib` and `ipv`. Or accept this edge case for now.
 - **A5, catch-up and "late start" rules.**
   - These cover PCV started late, MR started after 12 months, and influenza first given at 9 years or older.

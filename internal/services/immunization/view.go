@@ -1,6 +1,7 @@
 package immunization
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -119,9 +120,15 @@ func populatedBands(bands [6][]dtoimmunization.DoseView) []dtoimmunization.Band 
 	labels := [6]string{"Lahir–<1 bulan", "1–<12 bulan", "12 bulan–<2 tahun", "2–<5 tahun", "5 tahun ke atas", "Dosis lanjutan"}
 	out := make([]dtoimmunization.Band, 0, len(bands))
 	for index, doses := range bands {
-		if len(doses) > 0 {
-			out = append(out, dtoimmunization.Band{Label: labels[index], Doses: doses})
+		if len(doses) == 0 {
+			continue
 		}
+		if doses[0].DueOn != nil {
+			slices.SortStableFunc(doses, func(a, b dtoimmunization.DoseView) int {
+				return cmp.Compare(*a.DueOn, *b.DueOn)
+			})
+		}
+		out = append(out, dtoimmunization.Band{Label: labels[index], Doses: doses})
 	}
 	return out
 }
