@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { profileUpdate } from "./profile.js";
+import { profileUpdate, showGooglePasswordHelp } from "./profile.js";
 
 const saved = { name: "Nara Putri", email: "nara@example.test", phone: "628123456789" };
+
+test("offers password setup help only for the Google login provider", () => {
+  assert.equal(showGooglePasswordHelp({ ...saved, login_provider: "google" }), true);
+  for (const entry of [null, false, saved, { ...saved, login_provider: "local" }]) {
+    assert.equal(showGooglePasswordHelp(entry), false);
+  }
+});
 
 test("omits unchanged profile fields and unrelated form values", () => {
   assert.deepEqual(profileUpdate(saved, {

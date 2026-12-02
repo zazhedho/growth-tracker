@@ -56,29 +56,30 @@ function passwordMessage(path, status, error) {
   return undefined;
 }
 
+const routeMessages = {
+  "/family-invitations/accept": {
+    400: "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.",
+    409: "Akun ini sudah tergabung dalam keluarga tersebut.",
+  },
+  "/user/reset-password": {
+    400: "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru.",
+  },
+  "/user/forgot-password": {
+    429: "Tunggu sebentar sebelum meminta tautan kata sandi lagi.",
+    other: "Tautan kata sandi gagal dikirim. Coba lagi.",
+  },
+  "/user/change/password": { 400: "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat." },
+  "/user": { 400: "Periksa kembali isian profil dan kata sandi saat ini.", 409: "Nomor telepon sudah terdaftar." },
+  "/user/google/login": { 401: "Google tidak dapat memverifikasi akun ini. Coba lagi." },
+};
+
 export function messageFor(path, status, error) {
   const detail = passwordMessage(path, status, error) ?? registrationMessage(path, status, error);
   if (detail) return detail;
-  if (path === "/family-invitations/accept" && status === 400) {
-    return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
-  }
-  if (path === "/family-invitations/accept" && status === 409) {
-    return "Akun ini sudah tergabung dalam keluarga tersebut.";
-  }
-  if (path === "/user/reset-password" && status === 400) {
-    return "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru.";
-  }
-  if (path === "/user/change/password" && status === 400) {
-    return "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat.";
-  }
-  if (path === "/user" && status === 400) {
-    return "Periksa kembali isian profil dan kata sandi saat ini.";
-  }
-  if (path === "/user" && status === 409) {
-    return "Nomor telepon sudah terdaftar.";
-  }
-  if (path === "/user/google/login" && status === 401) {
-    return "Google tidak dapat memverifikasi akun ini. Coba lagi.";
+  const route = routeMessages[path];
+  if (route) {
+    const message = route[status] ?? route.other;
+    if (message) return message;
   }
   return ({
     400: "Periksa kembali data yang diisi.",
