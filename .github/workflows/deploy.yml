@@ -19,6 +19,7 @@ on:
 concurrency:
   group: growth-tracker-deploy-${{ github.event.inputs.target || vars.DEPLOY_TARGET || 'oci-arm64' }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   actions: read
@@ -29,35 +30,111 @@ jobs:
     if: >-
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main') ||
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.event == 'push') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     environment: Production
     env:
       TARGET: ${{ github.event.inputs.target || vars.DEPLOY_TARGET || 'oci-arm64' }}
     steps:
-      - name: Resolve latest successful main build for manual deploy
+      - name: Resolve deployment images
         id: resolve
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
+          BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
+          BUILD_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          build_run="$(gh api "repos/${GH_REPOSITORY}/actions/workflows/build.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0] | [.conclusion // "", .head_sha // ""] | @tsv')"
-          IFS=$'\t' read -r build_conclusion build_sha <<< "$build_run"
-          if [[ "$build_conclusion" != success || ! "$build_sha" =~ ^[0-9a-f]{40}$ || "$build_sha" != "$GITHUB_SHA" ]]; then
-            echo "No successful main image build exists for this commit; deployment skipped."
-            exit 1
+
+          build_images() {
+            local run_id="$1" attempt="$2" sha="$3" jobs results backend_result frontend_result
+            local backend=missing frontend=missing
+            if [[ ! "$run_id" =~ ^[1-9][0-9]*$ || ! "$attempt" =~ ^[1-9][0-9]*$ || ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Invalid build run metadata." >&2
+              return 1
+            fi
+
+            while (( attempt > 0 )); do
+              jobs="$(gh api "repos/${GH_REPOSITORY}/actions/runs/${run_id}/attempts/${attempt}/jobs?per_page=100")" || return 1
+              results="$(jq -er --arg sha "$sha" '
+                def result($name):
+                  [.jobs[] | select(.name == $name)] |
+                  if length == 0 then "missing"
+                  elif length == 1 and .[0].head_sha == $sha and .[0].status == "completed"
+                    and (.[0].conclusion | IN("success", "skipped"))
+                    then .[0].conclusion
+                  else "invalid" end;
+                [result("build-backend"), result("build-frontend")] | join(" ")
+              ' <<< "$jobs")" || return 1
+              read -r backend_result frontend_result <<< "$results"
+              if [[ "$backend" == missing ]]; then backend="$backend_result"; fi
+              if [[ "$frontend" == missing ]]; then frontend="$frontend_result"; fi
+              if [[ "$backend" != missing && "$frontend" != missing ]]; then break; fi
+              attempt=$((attempt - 1))
+            done
+
+            case "$backend" in
+              success) backend="$sha" ;;
+              skipped) backend=- ;;
+              *) echo "Invalid backend build result for run ${run_id}." >&2; return 1 ;;
+            esac
+            case "$frontend" in
+              success) frontend="$sha" ;;
+              skipped) frontend=- ;;
+              *) echo "Invalid frontend build result for run ${run_id}." >&2; return 1 ;;
+            esac
+            printf '%s %s\n' "$backend" "$frontend"
+          }
+
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            runs="$(gh api --paginate "repos/${GH_REPOSITORY}/actions/workflows/build.yml/runs?branch=main&event=push&status=success&per_page=100" \
+              --jq '.workflow_runs[] | [.id, .run_attempt, .head_sha] | @tsv')"
+            config_sha=
+            backend_sha=-
+            frontend_sha=-
+            while IFS=$'\t' read -r run_id attempt sha; do
+              if [[ -z "$config_sha" ]]; then
+                if [[ "$sha" != "$GITHUB_SHA" ]]; then
+                  echo "No successful main image build exists for this commit."
+                  exit 1
+                fi
+                config_sha="$sha"
+              fi
+              images="$(build_images "$run_id" "$attempt" "$sha")"
+              read -r backend frontend <<< "$images"
+              if [[ "$backend_sha" == - ]]; then backend_sha="$backend"; fi
+              if [[ "$frontend_sha" == - ]]; then frontend_sha="$frontend"; fi
+              if [[ "$backend_sha" != - && "$frontend_sha" != - ]]; then break; fi
+            done <<< "$runs"
+            if [[ "$backend_sha" == - || "$frontend_sha" == - ]]; then
+              echo "No successful main image build exists for both components."
+              exit 1
+            fi
+          else
+            config_sha="$BUILD_SHA"
+            images="$(build_images "$BUILD_RUN_ID" "$BUILD_ATTEMPT" "$BUILD_SHA")"
+            read -r backend_sha frontend_sha <<< "$images"
           fi
-          echo "sha=${build_sha}" >> "$GITHUB_OUTPUT"
+
+          if [[ "$backend_sha" == - && "$frontend_sha" == - ]]; then
+            echo "No images were rebuilt. Deployment skipped."
+          fi
+          printf 'config_sha=%s\nbackend_sha=%s\nfrontend_sha=%s\n' \
+            "$config_sha" "${backend_sha#-}" "${frontend_sha#-}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout deployment config
+        if: steps.resolve.outputs.backend_sha != '' || steps.resolve.outputs.frontend_sha != ''
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ steps.resolve.outputs.config_sha }}
+          persist-credentials: false
 
-      - name: Deploy exact image
+      - name: Deploy rebuilt images
+        if: steps.resolve.outputs.backend_sha != '' || steps.resolve.outputs.frontend_sha != ''
         env:
           OCI_VPS_HOST: ${{ secrets.OCI_VPS_HOST }}
           OCI_VPS_USER: ${{ secrets.OCI_VPS_USER }}
@@ -66,10 +143,13 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
-          DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || steps.resolve.outputs.sha }}
+          BACKEND_SHA: ${{ steps.resolve.outputs.backend_sha }}
+          FRONTEND_SHA: ${{ steps.resolve.outputs.frontend_sha }}
         shell: bash
         run: |
           set -euo pipefail
+
+          if [[ -z "$BACKEND_SHA" && -z "$FRONTEND_SHA" ]]; then exit 0; fi
 
           case "$TARGET" in
             oci-arm64)
@@ -98,14 +178,9 @@ jobs:
             echo "Invalid target host or user secret for ${TARGET}."
             exit 1
           fi
-          if [[ ! "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Invalid deployment commit SHA."
-            exit 1
-          fi
-
-          backend_image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/growth-tracker-backend:${DEPLOY_SHA}"
-          frontend_image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/growth-tracker-frontend:${DEPLOY_SHA}"
-          if [[ ! "$backend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-backend:[0-9a-f]{40}$ || ! "$frontend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-frontend:[0-9a-f]{40}$ ]]; then
+          if [[ ! "$GITHUB_REPOSITORY_OWNER" =~ ^[A-Za-z0-9_.-]+$ ||
+                ( -n "$BACKEND_SHA" && ! "$BACKEND_SHA" =~ ^[0-9a-f]{40}$ ) ||
+                ( -n "$FRONTEND_SHA" && ! "$FRONTEND_SHA" =~ ^[0-9a-f]{40}$ ) ]]; then
             echo "Invalid deployment image reference."
             exit 1
           fi
@@ -149,14 +224,19 @@ jobs:
           compose_file=/opt/apps/growth-tracker/compose.yaml
 
           ssh -i "$target_key_file" "${ssh_options[@]}" "${deploy_user}@${deploy_host}" \
-            "bash -s -- '${backend_image}' '${frontend_image}' '${expected_arch}' '${TARGET}' '${compose_file}'" <<'REMOTE'
+            "bash -s -- '${BACKEND_SHA}' '${FRONTEND_SHA}' '${expected_arch}' '${GITHUB_REPOSITORY_OWNER}' '${compose_file}'" <<'REMOTE'
           set -euo pipefail
-          backend_image="$1"
-          frontend_image="$2"
+          backend_sha="$1"
+          frontend_sha="$2"
           expected_arch="$3"
+          owner="$4"
           compose_file="$5"
 
-          if [[ ! "$backend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-backend:[0-9a-f]{40}$ || ! "$frontend_image" =~ ^ghcr\.io/[A-Za-z0-9_.-]+/growth-tracker-frontend:[0-9a-f]{40}$ ]]; then
+          if [[ -z "$backend_sha" && -z "$frontend_sha" ]]; then exit 0; fi
+
+          if [[ ! "$owner" =~ ^[A-Za-z0-9_.-]+$ ||
+                ( -n "$backend_sha" && ! "$backend_sha" =~ ^[0-9a-f]{40}$ ) ||
+                ( -n "$frontend_sha" && ! "$frontend_sha" =~ ^[0-9a-f]{40}$ ) ]]; then
             echo "Invalid deployment image reference."
             exit 1
           fi
@@ -169,42 +249,89 @@ jobs:
             exit 1
           fi
 
+          existing_image() {
+            local service="$1" repo="$2" container_id image tag
+            container_id="$(sudo -n docker compose -f "$compose_file" ps --all -q "$service")" || return 1
+            if [[ -z "$container_id" ]]; then return 0; fi
+            image="$(sudo -n docker inspect --format '{{.Config.Image}}' "$container_id")" || return 1
+            tag="${image#"$repo:"}"
+            if [[ "$image" != "$repo:$tag" || ! "$tag" =~ ^([0-9a-f]{40}|main)$ ]]; then
+              echo "Invalid existing image reference for ${service}." >&2
+              return 1
+            fi
+            printf '%s\n' "$image"
+          }
+
+          services=()
+          backend_repo="ghcr.io/${owner}/growth-tracker-backend"
+          frontend_repo="ghcr.io/${owner}/growth-tracker-frontend"
+          if [[ -n "$backend_sha" ]]; then
+            services+=(backend)
+            backend_image="${backend_repo}:${backend_sha}"
+          else
+            backend_image="$(existing_image backend "$backend_repo")"
+          fi
+          if [[ -n "$frontend_sha" ]]; then
+            services+=(frontend)
+            frontend_image="${frontend_repo}:${frontend_sha}"
+          else
+            frontend_image="$(existing_image frontend "$frontend_repo")"
+          fi
+
           override_file="$(mktemp /tmp/growth-tracker-override.XXXXXX.yaml)"
           trap 'rm -f "$override_file"' EXIT
           cat > "$override_file" <<EOF
           services:
             backend:
-              image: ${backend_image}
+              image: ${backend_image:-${backend_repo}:main}
             frontend:
-              image: ${frontend_image}
+              image: ${frontend_image:-${frontend_repo}:main}
           EOF
           sudo -n docker compose -f "$compose_file" -f "$override_file" config --quiet
-          sudo -n docker compose -f "$compose_file" -f "$override_file" pull backend frontend
-          sudo -n docker compose -f "$compose_file" -f "$override_file" up -d --no-deps backend frontend
+          sudo -n docker compose -f "$compose_file" -f "$override_file" pull "${services[@]}"
+          sudo -n docker compose -f "$compose_file" -f "$override_file" up -d --no-deps "${services[@]}"
           for service in backend frontend; do
+            if [[ "$service" == backend ]]; then
+              rebuilt_sha="$backend_sha"
+              expected_image="$backend_image"
+              repo="$backend_repo"
+            else
+              rebuilt_sha="$frontend_sha"
+              expected_image="$frontend_image"
+              repo="$frontend_repo"
+            fi
+            if [[ -z "$rebuilt_sha" ]]; then
+              image="$(existing_image "$service" "$repo")"
+              if [[ -n "$image" && "$image" != "$expected_image" ]]; then
+                echo "$service image changed during deployment."
+                exit 1
+              fi
+              continue
+            fi
             container_id="$(sudo -n docker compose -f "$compose_file" -f "$override_file" ps -q "$service")"
-            if [[ "$service" == backend ]]; then expected_image="$backend_image"; else expected_image="$frontend_image"; fi
             if [[ -z "$container_id" || "$(sudo -n docker inspect --format '{{.State.Status}}' "$container_id")" != running || "$(sudo -n docker inspect --format '{{.Config.Image}}' "$container_id")" != "$expected_image" ]]; then
               echo "$service is not running the requested image."
               exit 1
             fi
           done
           ready=false
-          for attempt in {1..30}; do
-            if curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:8083/healthcheck && \
-               curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:3003/ && \
-               curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve zegrow.imyourz.com:443:127.0.0.1 https://zegrow.imyourz.com/ && \
-               curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve api-zegrow.imyourz.com:443:127.0.0.1 https://api-zegrow.imyourz.com/healthcheck; then
+          for _attempt in {1..30}; do
+            if { [[ -z "$backend_sha" ]] ||
+                 { curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:8083/healthcheck &&
+                   curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve api-zegrow.imyourz.com:443:127.0.0.1 https://api-zegrow.imyourz.com/healthcheck; }; } &&
+               { [[ -z "$frontend_sha" ]] ||
+                 { curl --noproxy '*' -fsS --max-time 5 -o /dev/null http://127.0.0.1:3003/ &&
+                   curl --noproxy '*' -fsS --max-time 5 -o /dev/null --resolve zegrow.imyourz.com:443:127.0.0.1 https://zegrow.imyourz.com/; }; }; then
               ready=true
               break
             fi
             sleep 2
           done
           if [[ "$ready" != true ]]; then
-            echo 'API health, frontend, or HTTPS check failed.'
+            echo 'Loopback or HTTPS readiness check failed for rebuilt services.'
             exit 1
           fi
-          echo 'Loopback and HTTPS checks passed for the frontend and API.'
+          echo 'Loopback and HTTPS checks passed for rebuilt services.'
           # Every deploy pulls a SHA-tagged image, so old ones pile up on the host. Keep the
           # running image and the newest other one (a rollback copy) and untag the rest of
           # this repository's images. Housekeeping only: it never fails the deploy (set -e is
@@ -239,7 +366,7 @@ jobs:
               echo "No old images to prune."
             fi
           }
-          for service in backend frontend; do
+          for service in "${services[@]}"; do
             container_id="$(sudo -n docker compose -f "$compose_file" -f "$override_file" ps -q "$service")"
             if [[ "$service" == backend ]]; then image_ref="$backend_image"; else image_ref="$frontend_image"; fi
             prune_old_images "$image_ref" "$container_id" || true
