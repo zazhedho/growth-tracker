@@ -403,8 +403,8 @@ table { border-collapse: collapse; width: 100%; }
 td, th { padding: .45rem .5rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 td button { padding-inline: .5rem; }
 .milestones, .session-list { margin: 0 0 .8rem; padding: 0; list-style: none; }
-.milestones li, .session-list li { display: flex; align-items: start; gap: .6rem; padding-block: .67rem; }
-.milestones li + li, .session-list li + li { border-top: 1px solid var(--line); }
+.milestones li, .session-list > li { display: flex; align-items: start; gap: .6rem; padding-block: .67rem; }
+.milestones li + li, .session-list > li + li { border-top: 1px solid var(--line); }
 .milestone-details { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; min-width: 0; }
 .milestone-details > span:first-child { flex: 1 1 11rem; font-weight: 750; }
 .milestone-saving { flex-basis: 100%; }
@@ -434,6 +434,11 @@ td button { padding-inline: .5rem; }
   background: var(--sheet);
 }
 .family-list { margin: .65rem 0 0; }
+.family-list-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.family-list-heading > div { min-width: 0; }
+.family-members h3 { margin-bottom: .25rem; }
+.family-members ul { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.family-member-email { font-size: .875rem; }
 .family-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }
 .family-action form, .invite-link { margin-top: .85rem; }
 .invite-link { display: grid; justify-items: start; gap: .65rem; }
@@ -461,8 +466,9 @@ td button { padding-inline: .5rem; }
 .account-profile dt { color: var(--muted); }
 .account-profile dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
 .account-email { overflow-wrap: anywhere; }
-.session-list li { justify-content: space-between; align-items: center; }
-.session-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.session-list > li { justify-content: space-between; align-items: center; }
+.session-list > li > div { min-width: 0; overflow-wrap: anywhere; }
+.family-list > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; justify-content: stretch; }
 @media (prefers-reduced-motion: no-preference) {
   .workspace { transition: grid-template-columns .24s cubic-bezier(.22, 1, .36, 1); }
   .character-card[aria-pressed="true"],

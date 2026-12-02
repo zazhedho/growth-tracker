@@ -2353,6 +2353,54 @@
           "response": []
         },
         {
+          "name": "List family members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}",
+                "members"
+              ]
+            },
+            "description": "Members can read this family's active accounts. Returns an array of user_id, name, email and role, owner first and then by name. A missing, malformed or inaccessible family returns 404."
+          },
+          "response": []
+        },
+        {
+          "name": "List family members (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}/members?scope=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "family:list_any allows the caller to read another family's members. Without the permission, the caller must belong to the family."
+          },
+          "response": []
+        },
+        {
           "name": "Create family",
           "request": {
             "method": "POST",

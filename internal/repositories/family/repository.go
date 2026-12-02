@@ -64,6 +64,32 @@ func (r *Repository) listAll(ctx context.Context, userID string, req dtofamily.L
 	return dtofamily.ListResult{Items: items, Total: total, Limit: opts.PageSize(params)}, nil
 }
 
+func (r *Repository) ListMembers(ctx context.Context, actor domainfamily.Actor, familyID string) ([]domainfamily.Member, error) {
+	query := r.db.WithContext(ctx).Table("families").
+		Select("users.id AS user_id, users.name, users.email, family_members.role").
+		Joins(`LEFT JOIN (family_members JOIN users ON users.id = family_members.user_id AND users.deleted_at IS NULL)
+			ON family_members.family_id = families.id`).
+		Where("families.id = ?", familyID)
+	if !actor.CanListAny {
+		query = query.Where(`EXISTS (
+			SELECT 1 FROM family_members AS caller
+			WHERE caller.family_id = families.id AND caller.user_id = ?
+		)`, actor.UserID)
+	}
+
+	members := []domainfamily.Member{}
+	if err := query.Order("(family_members.role = 'owner') DESC, users.name, users.id").Find(&members).Error; err != nil {
+		return nil, err
+	}
+	if len(members) == 0 {
+		return nil, domainfamily.ErrNotFound
+	}
+	if members[0].UserID == "" {
+		return members[:0], nil
+	}
+	return members, nil
+}
+
 func (r *Repository) CreateFamily(ctx context.Context, userID, name string) (domainfamily.Family, error) {
 	family := domainfamily.Family{Name: name, Role: "owner"}
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

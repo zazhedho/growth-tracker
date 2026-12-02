@@ -11,6 +11,13 @@ type Family struct {
 	CreatedAt time.Time `json:"-"`
 }
 
+type Member struct {
+	UserID string `json:"user_id"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+	Role   string `json:"role"`
+}
+
 type Actor struct {
 	UserID     string
 	CanListAny bool

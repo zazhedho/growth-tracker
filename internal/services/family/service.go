@@ -25,6 +25,10 @@ func (s *Service) ListFamilies(ctx context.Context, actor domainfamily.Actor, re
 	return s.repo.ListFamilies(ctx, actor, req)
 }
 
+func (s *Service) ListMembers(ctx context.Context, actor domainfamily.Actor, familyID string) ([]domainfamily.Member, error) {
+	return s.repo.ListMembers(ctx, actor, familyID)
+}
+
 func (s *Service) CreateFamily(ctx context.Context, userID string, input dtofamily.CreateInput) (domainfamily.Family, error) {
 	name := strings.TrimSpace(input.Name)
 	if !serviceshared.ValidName(name) {
