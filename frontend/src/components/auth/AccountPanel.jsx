@@ -125,7 +125,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           <Field label="Nomor telepon" name="phone" type="tel"
             value={phone} onInput={(event) => setPhone(event.target.value)} />
           {phoneChanged && <Field label="Kata sandi saat ini" name="current_password" type="password"
-            autoComplete="current-password" required maxLength={64} />}
+            autoComplete="current-password" required maxLength={72} />}
         </ActionForm>}
       </section>
       <section className="sheet account-sheet" aria-labelledby="password-title">

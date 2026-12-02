@@ -31,3 +31,8 @@ test("sends both changed fields together with the current password", () => {
     name: "Nara Sari", phone: "081234567890", current_password: "example only",
   }), { name: "Nara Sari", phone: "081234567890", current_password: "example only" });
 });
+
+test("treats the same phone in 08 or +62 form as unchanged", () => {
+  assert.deepEqual(profileUpdate(saved, { phone: "08123456789" }), {});
+  assert.deepEqual(profileUpdate(saved, { phone: "+628123456789" }), {});
+});

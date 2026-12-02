@@ -123,7 +123,7 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
         labelAction={mode === "login" && (
           <button type="button" className="quiet" onClick={onForgot}>Lupa kata sandi?</button>
         )}
-        autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} maxLength={64}
+        autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} maxLength={signup ? 64 : 72}
         hint={signup ? "Minimal 8 karakter." : undefined} defaultValue={draft?.password} />}
     </ActionForm>
   );
