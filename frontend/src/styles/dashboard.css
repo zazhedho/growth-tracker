@@ -631,6 +631,7 @@ td button { padding-inline: .5rem; }
 .immunization-row > :is(.immunization-tags, .immunization-actions) { grid-column: 2; }
 .immunization-tags, .immunization-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
 .immunization-actions button { padding-inline: .65rem; }
+.immunization-record-compact { display: none; }
 .immunization-actions [aria-disabled="true"] { background: var(--lilac); cursor: wait; }
 .immunization-status, .immunization-tag, .immunization-region {
   display: inline-flex;
@@ -661,13 +662,31 @@ td button { padding-inline: .5rem; }
   .immunization-actions button { scroll-margin-bottom: calc(var(--bottom-tabs-clearance) + .5rem); }
 }
 @media (width <= 40rem) {
-  .immunization-row { grid-template-columns: 1.9rem minmax(0, 1fr); column-gap: .6rem; }
+  .immunization-actions .immunization-record { padding-inline: .45rem; }
+  .immunization-record-full { display: none; }
+  .immunization-record-compact { display: inline-flex; align-items: center; gap: .25rem; vertical-align: middle; }
+  .immunization-record-compact svg { width: 1rem; height: 1rem; }
+  .immunization-row { grid-template-columns: 1.9rem minmax(0, 1fr) auto; column-gap: .6rem; }
+  .immunization-row > .immunization-tags { grid-column: 2 / -1; }
+  .immunization-next .immunization-next-dose {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .15rem .6rem;
+  }
+  .immunization-next-dose > .immunization-details { display: contents; }
+  .immunization-next-dose .immunization-tags { grid-column: 1 / -1; }
   .immunization-tags { gap: .3rem; }
   .immunization-status, .immunization-tag, .immunization-region { gap: .25rem; font-size: .75rem; }
   .immunization-status { padding: .1rem .45rem; }
   .immunization-status svg { width: .8rem; height: .8rem; }
-  .immunization-row > .immunization-actions { margin-top: .15rem; justify-content: end; text-align: end; }
-  .immunization-next .immunization-actions { margin-inline-start: auto; }
+  .immunization-row > .immunization-actions, .immunization-next-dose > .immunization-actions {
+    grid-area: 1 / -2;
+    flex-direction: column;
+    align-items: end;
+  }
+  .immunization-next-dose > .immunization-actions { grid-row: 1 / span 2; }
+  p.immunization-actions { max-inline-size: 8rem; text-align: end; }
 }
 @media (width > 48rem) {
   .immunization-next > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -50,9 +50,21 @@ function DoseActions({ dose, onEdit, onRemove, busy }) {
   }
   return (
     <div className="immunization-actions">
-      <button className="secondary" type="button" aria-haspopup="dialog" aria-disabled={busy}
+      <button className={dose.record ? "secondary" : "secondary immunization-record"} type="button"
+        aria-haspopup="dialog" aria-disabled={busy}
         aria-label={`${dose.record ? "Ubah" : "Tandai sudah"} ${doseLabel(dose)}`}
-        onClick={(event) => onEdit(dose, event.currentTarget)}>{dose.record ? "Ubah" : "Tandai sudah"}</button>
+        onClick={(event) => onEdit(dose, event.currentTarget)}>
+        {dose.record ? "Ubah" : <>
+          <span className="immunization-record-full">Tandai sudah</span>
+          <span className="immunization-record-compact">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+              <path d={statusIcons.check} />
+            </svg>
+            Catat
+          </span>
+        </>}
+      </button>
       {dose.record && <button className="quiet" type="button" aria-haspopup="dialog" aria-disabled={busy}
         aria-label={`Hapus tanda ${doseLabel(dose)}`} onClick={(event) => onRemove(dose, event.currentTarget)}>Hapus tanda</button>}
     </div>
@@ -65,7 +77,7 @@ function NextDoses({ doses, ...actions }) {
       <h2 id="immunization-next-title">Berikutnya</h2>
       {doses.length > 0 ? <ul>
         {doses.map((dose) => (
-          <li key={doseKey(dose)}>
+          <li className="immunization-next-dose" key={doseKey(dose)}>
             <div className="immunization-details">
               <strong>{doseLabel(dose)}</strong>
               <p className="muted">{dose.vaccine_name} · <DoseDate date={dose.due_on} /></p>
