@@ -52,6 +52,20 @@ func (h *Handler) ListFamilies(c *gin.Context) {
 	c.JSON(http.StatusOK, gokit.Response(http.StatusOK, http.StatusText(http.StatusOK), logID, result.Items))
 }
 
+func (h *Handler) ListMembers(c *gin.Context) {
+	familyID, ok := httpshared.PathID(c, "family_id")
+	if !ok {
+		return
+	}
+	all, ok := httpshared.ScopeAll(c)
+	if !ok {
+		return
+	}
+	actor := actorFrom(c.Request.Context(), all)
+	members, err := h.service.ListMembers(c.Request.Context(), actor, familyID)
+	writeResult(c, "ListMembers", http.StatusOK, members, err)
+}
+
 func (h *Handler) CreateFamily(c *gin.Context) {
 	var input dtofamily.CreateInput
 	if err := c.ShouldBindJSON(&input); err != nil {

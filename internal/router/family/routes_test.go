@@ -27,6 +27,7 @@ func TestFamilyRoutesAndProtection(t *testing.T) {
 	engine := routertest.Mount(t, Register, d)
 	want := []string{
 		"GET /api/families",
+		"GET /api/families/:family_id/members",
 		"POST /api/families",
 		"POST /api/families/:family_id/invitations",
 		"POST /api/family-invitations/accept",
@@ -37,6 +38,7 @@ func TestFamilyRoutesAndProtection(t *testing.T) {
 	const userID = "11111111-1111-1111-1111-111111111111"
 	for _, route := range []struct{ method, path string }{
 		{http.MethodGet, "/api/families"},
+		{http.MethodGet, "/api/families/" + userID + "/members"},
 		{http.MethodPost, "/api/families"},
 		{http.MethodPost, "/api/families/" + userID + "/invitations"},
 		{http.MethodPost, "/api/family-invitations/accept"},

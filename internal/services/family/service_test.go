@@ -12,12 +12,36 @@ import (
 	dtofamily "growth-tracker/internal/dto/family"
 )
 
+const memberAccount = "member-account"
+
 type repositoryDouble struct {
-	actor  domainfamily.Actor
-	req    dtofamily.ListRequest
-	result dtofamily.ListResult
+	actor    domainfamily.Actor
+	req      dtofamily.ListRequest
+	result   dtofamily.ListResult
+	familyID string
+	members  []domainfamily.Member
+	err      error
 }
 
+func (r *repositoryDouble) ListMembers(_ context.Context, actor domainfamily.Actor, familyID string) ([]domainfamily.Member, error) {
+	r.actor, r.familyID = actor, familyID
+	return r.members, r.err
+}
+
+func TestListMembersPassesActorAndFamilyID(t *testing.T) {
+	actor := domainfamily.Actor{UserID: "admin", CanListAny: true}
+	repo := &repositoryDouble{members: []domainfamily.Member{{UserID: "owner", Role: "owner"}}}
+	const familyID = "family"
+	service := NewService(repo)
+	got, err := service.ListMembers(t.Context(), actor, familyID)
+	if err != nil || !reflect.DeepEqual(got, repo.members) || repo.actor != actor || repo.familyID != familyID {
+		t.Fatalf("ListMembers = %+v, %v; repository got %+v, %q", got, err, repo.actor, repo.familyID)
+	}
+	repo.err = domainfamily.ErrNotFound
+	if _, err := service.ListMembers(t.Context(), actor, familyID); !errors.Is(err, repo.err) {
+		t.Fatalf("ListMembers error = %v, want %v", err, repo.err)
+	}
+}
 func (r *repositoryDouble) ListFamilies(_ context.Context, actor domainfamily.Actor, req dtofamily.ListRequest) (dtofamily.ListResult, error) {
 	r.actor, r.req = actor, req
 	return r.result, nil
@@ -42,7 +66,7 @@ func TestListFamiliesPassesActorAndRequest(t *testing.T) {
 		req    dtofamily.ListRequest
 		result dtofamily.ListResult
 	}{
-		{"member", domainfamily.Actor{UserID: "member"}, dtofamily.ListRequest{}, dtofamily.ListResult{
+		{"member", domainfamily.Actor{UserID: memberAccount}, dtofamily.ListRequest{}, dtofamily.ListResult{
 			Items: []domainfamily.Family{{ID: "own-family", Role: "member"}},
 		}},
 		{"all", domainfamily.Actor{UserID: "admin", CanListAny: true}, dtofamily.ListRequest{Page: 2, Limit: 4}, dtofamily.ListResult{
@@ -61,7 +85,7 @@ func TestListFamiliesPassesActorAndRequest(t *testing.T) {
 
 func TestCreateFamilyRejectsInvalidName(t *testing.T) {
 	for _, name := range []string{"  ", strings.Repeat("é", 81)} {
-		_, err := NewService(&repositoryDouble{}).CreateFamily(t.Context(), "member", dtofamily.CreateInput{Name: name})
+		_, err := NewService(&repositoryDouble{}).CreateFamily(t.Context(), memberAccount, dtofamily.CreateInput{Name: name})
 		if !errors.Is(err, domainfamily.ErrInvalid) {
 			t.Fatalf("CreateFamily = %v, want ErrInvalid", err)
 		}
@@ -69,7 +93,7 @@ func TestCreateFamilyRejectsInvalidName(t *testing.T) {
 }
 
 func TestAcceptInvitationRejectsShortToken(t *testing.T) {
-	_, err := NewService(&repositoryDouble{}).AcceptInvitation(t.Context(), "member", dtofamily.InvitationInput{Token: "1234567890"})
+	_, err := NewService(&repositoryDouble{}).AcceptInvitation(t.Context(), memberAccount, dtofamily.InvitationInput{Token: "1234567890"})
 	if !errors.Is(err, domainfamily.ErrInvitation) {
 		t.Fatalf("AcceptInvitation = %v, want ErrInvitation", err)
 	}
