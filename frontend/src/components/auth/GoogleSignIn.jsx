@@ -1,5 +1,6 @@
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import { SectionLoadError } from "../common/Feedback";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -60,7 +61,7 @@ export default function GoogleSignIn({ nonce, authenticate, onError, clearNotice
         onReady={initialize} onError={() => setUnavailable(true)} />
       <div ref={container} className="google-signin-button" hidden={loading || unavailable} />
       {loading && <output className="status-text">Sedang masuk dengan Google…</output>}
-      {unavailable && <output className="status-text">Tombol Google belum bisa dimuat. Muat ulang untuk mencoba lagi.</output>}
+      {unavailable && <SectionLoadError onRetry={() => location.reload()}>Tombol Google belum bisa dimuat.</SectionLoadError>}
     </div>
   );
 }

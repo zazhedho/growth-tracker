@@ -5,6 +5,7 @@ import { needsFirstPassword, profileUpdate } from "../../utils/profile";
 import { remainingSeconds } from "../../utils/registration-otp";
 import ActionForm from "../common/ActionForm";
 import Field from "../common/Field";
+import { SectionLoadError } from "../common/Feedback";
 import useConfirm from "../common/ConfirmDialog";
 
 const deviceDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
@@ -26,7 +27,6 @@ function usePasswordSetup(email, notify, onError) {
     if (pending.current || remainingSeconds(deadline, Date.now())) return;
     pending.current = true;
     setSending(true);
-    notify(null);
     try {
       const path = "/user/forgot-password";
       const result = await request(path, "POST", { email });
@@ -56,7 +56,7 @@ function PasswordSetupButton({ setup, className = "secondary" }) {
   );
 }
 
-function PasswordSection({ needsPassword, email, setup, onChange, onError }) {
+function PasswordSection({ needsPassword, email, setup, onChange }) {
   return (
     <section className="sheet account-sheet" aria-labelledby="password-title">
       <h2 id="password-title">{needsPassword ? "Buat kata sandi" : "Ubah kata sandi"}</h2>
@@ -65,7 +65,7 @@ function PasswordSection({ needsPassword, email, setup, onChange, onError }) {
           Akun ini masuk menggunakan Google. Kami akan mengirim tautan ke <strong>{email}</strong> untuk membuat kata sandi pertama kamu.
         </p>
         <PasswordSetupButton setup={setup} />
-      </div> : <ActionForm action={onChange} onError={onError} submitLabel="Simpan kata sandi">
+      </div> : <ActionForm action={onChange} submitLabel="Simpan kata sandi">
         <Field label="Kata sandi saat ini" name="current_password" type="password" required
           autoComplete="current-password" minLength={8} maxLength={64} />
         <Field label="Kata sandi baru" name="new_password" type="password" required
@@ -77,6 +77,7 @@ function PasswordSection({ needsPassword, email, setup, onChange, onError }) {
 
 export default function AccountPanel({ api, changePassword, onError, notify, signOut, loggingOut, sessionsEnabled }) {
   const [profile, setProfile] = useState(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [phone, setPhone] = useState(null);
   const restoreProfileFocus = useRef(false);
   const [sessions, setSessions] = useState(null);
@@ -97,10 +98,9 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
     }).catch((error) => {
       if (!active || error.name === "AbortError") return;
       setProfile(false);
-      onError(error);
     });
     return () => { active = false; };
-  }, [api, onError]);
+  }, [api, profileAttempt]);
 
   useEffect(() => {
     // Without Redis the backend has no session routes, so never call them.
@@ -111,10 +111,20 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
     }).catch((error) => {
       if (!active || error.name === "AbortError") return;
       setFailed(true);
-      onError(error);
     });
     return () => { active = false; };
-  }, [api, attempt, onError, sessionsEnabled]);
+  }, [api, attempt, sessionsEnabled]);
+
+  function retryProfile() {
+    setProfile(null);
+    setProfileAttempt((current) => current + 1);
+  }
+
+  function retrySessions() {
+    setFailed(false);
+    setSessions(null);
+    setAttempt((current) => current + 1);
+  }
 
   function closeProfile() {
     restoreProfileFocus.current = true;
@@ -124,7 +134,6 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   async function saveProfile(values) {
     const data = profileUpdate(profile, values);
     if (needsPassword && data.phone) return;
-    notify(null);
     if (Object.keys(data).length) {
       setProfile({ login_provider: profile.login_provider, ...await api("/user", { method: "PUT", data }) });
       notify("Profil diperbarui.");
@@ -133,7 +142,6 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
   }
 
   async function savePassword(data) {
-    notify(null);
     await changePassword(data);
     setSessions(null);
     setFailed(false);
@@ -151,7 +159,6 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
       message: "Semua perangkat lain akan keluar. Perangkat yang sedang kamu pakai tetap masuk.",
       confirmLabel: "Ya, keluarkan",
     })) return;
-    notify(null);
     setRevoking(true);
     try {
       if (id) await api("/user/session/" + encodeURIComponent(id), { method: "DELETE" });
@@ -189,13 +196,13 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
           </button>}
         </div>
         {profile === null && <output className="status-text">Memuat profil…</output>}
-        {profile === false && <p>Profil belum bisa dimuat.</p>}
+        {profile === false && <SectionLoadError onRetry={retryProfile}>Profil belum bisa dimuat.</SectionLoadError>}
         {profile && !editingProfile && <dl className="account-profile">
           <div><dt>Nama</dt><dd>{profile.name || "Belum diisi"}</dd></div>
           <div><dt>Email</dt><dd>{profile.email || "Belum diisi"}</dd></div>
           <div><dt>Nomor telepon</dt><dd>{profile.phone || "Belum diisi"}</dd></div>
         </dl>}
-        {editingProfile && <ActionForm action={saveProfile} onError={onError} submitLabel="Simpan profil"
+        {editingProfile && <ActionForm action={saveProfile} submitLabel="Simpan profil"
           submitDisabled={phoneChangeBlocked}
           actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
           <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
@@ -217,7 +224,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
         </ActionForm>}
       </section>
       <PasswordSection needsPassword={needsPassword} email={profile?.email} setup={passwordSetup}
-        onChange={savePassword} onError={onError} />
+        onChange={savePassword} />
       {sessionsEnabled === false && <section className="sheet" aria-labelledby="sessions-title">
         <h2 id="sessions-title">Perangkat aktif</h2>
         <p className="muted">Daftar perangkat belum tersedia di server ini.</p>
@@ -231,11 +238,8 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
             </button>}
         </div>
         {revoking && <output className="status-text">Sedang mengakhiri sesi…</output>}
-        {!sessions && (failed ? <button type="button" onClick={() => {
-          notify(null);
-          setFailed(false);
-          setAttempt((value) => value + 1);
-        }}>Muat ulang perangkat</button> : <output className="status-text">Memuat perangkat…</output>)}
+        {failed && <SectionLoadError onRetry={retrySessions}>Daftar perangkat belum bisa dimuat.</SectionLoadError>}
+        {!sessions && !failed && <output className="status-text">Memuat perangkat…</output>}
         {sessions?.length === 0 && <p>Belum ada sesi perangkat.</p>}
         {sessions?.length > 0 && <ul className="session-list">
           {sessions.map((session) => (

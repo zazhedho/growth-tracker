@@ -16,12 +16,12 @@ export function LatestMeasurements({ records }) {
   );
 }
 
-export function MeasurementEditor({ child, timezone, record, onSave, onCancel, onError }) {
+export function MeasurementEditor({ child, timezone, record, onSave, onCancel }) {
   const today = todayIn(timezone);
   return (
     <section className="sheet" aria-labelledby="measurement-title">
       <h2 id="measurement-title">{record ? "Koreksi pengukuran" : "Catat pengukuran"}</h2>
-      <ActionForm className="record-form" action={onSave} onError={onError} submitLabel="Simpan pengukuran" requiredGroup={Object.keys(metrics)}
+      <ActionForm className="record-form" action={onSave} submitLabel="Simpan pengukuran" requiredGroup={Object.keys(metrics)}
         actions={<button type="button" className="quiet" onClick={onCancel}>Batal</button>}>
         <Field label="Tanggal ukur" name="measured_on" type="date" min={dateValue(child.birth_date)} max={today}
           defaultValue={record ? dateValue(record.measured_on) : today} autoFocus required />

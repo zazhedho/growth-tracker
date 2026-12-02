@@ -3,7 +3,7 @@ import { messageFor, registrationDetailsIssue, request } from "../services/api";
 
 const storageKey = "growth-session";
 
-export default function useSession() {
+export default function useSession(onSessionExpired) {
   const [signedIn, setSignedIn] = useState(null);
   const session = useRef(null);
   const version = useRef(0);
@@ -65,13 +65,14 @@ export default function useSession() {
     if (result.ok) return result.data;
     if (result.status === 401 && token) {
       clear();
-      throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
+      onSessionExpired(new Error("Sesi berakhir. Masuk kembali untuk melanjutkan."));
+      throw new DOMException("Sesi telah berubah.", "AbortError");
     }
     throw Object.assign(new Error(messageFor(path, result.status, result.error)), {
       status: result.status,
       registrationIssue: registrationDetailsIssue(path, result.status, result.error),
     });
-  }, [clear, store]);
+  }, [clear, onSessionExpired, store]);
 
   async function authenticate(data, signup) {
     if (signup) await api("/user/register", { method: "POST", data, authenticated: false });

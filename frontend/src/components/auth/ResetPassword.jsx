@@ -9,14 +9,12 @@ import Field from "../common/Field";
 
 export default function ResetPassword() {
   const [token, setToken] = useState(undefined);
-  const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     setToken(resetToken(new URLSearchParams(location.search)));
   }, []);
 
   async function reset(data) {
-    setNotice("");
     const path = "/user/reset-password";
     const result = await request(path, "POST", { token, new_password: data.new_password });
     if (!result.ok) throw new Error(messageFor(path, result.status, result.error));
@@ -35,8 +33,7 @@ export default function ResetPassword() {
           {token === null && <output className="status-text">{saved
             ? "Kata sandi berhasil diperbarui. Masuk dengan kata sandi baru."
             : "Tautan tidak valid. Minta tautan baru dari halaman masuk."}</output>}
-          {notice && <p className="notice error" role="alert">{notice}</p>}
-          {token && <ActionForm action={reset} onError={(error) => setNotice(error.message)} submitLabel="Simpan kata sandi">
+          {token && <ActionForm action={reset} submitLabel="Simpan kata sandi">
             <Field label="Kata sandi baru" name="new_password" type="password" autoComplete="new-password"
               required maxLength={passwordMaxLength} data-password-policy="" hint={passwordHint} />
           </ActionForm>}

@@ -35,9 +35,8 @@ function CombinationPreview({ doses }) {
   );
 }
 
-export default function ImmunizationDialog({ child, dose, view, today, onSave, onClose, onError }) {
+export default function ImmunizationDialog({ child, dose, view, today, onSave, onClose }) {
   const dialog = useRef(null);
-  const [error, setError] = useState("");
   const [given, setGiven] = useState(dose.record?.given_on ?? today);
   const [combinationCode, setCombinationCode] = useState("");
   const [series, setSeries] = useState("");
@@ -55,15 +54,8 @@ export default function ImmunizationDialog({ child, dose, view, today, onSave, o
   }, []);
 
   async function submit(fields) {
-    setError("");
     await onSave(formPayload(fields, dose, combination, series));
     dialog.current?.close();
-  }
-
-  function reportError(failure) {
-    if (failure.name === "AbortError") return;
-    if (dialog.current?.open) setError(failure.message);
-    else onError(failure);
   }
 
   return (
@@ -73,8 +65,7 @@ export default function ImmunizationDialog({ child, dose, view, today, onSave, o
       }}>
       <h2 id="immunization-dialog-title">{dose.record ? "Ubah catatan imunisasi" : "Tandai sudah imunisasi"}</h2>
       <p className="immunization-dialog-dose">{dose.vaccine_name} · {doseLabel(dose)}</p>
-      {error && <p className="notice error" role="alert">{error}</p>}
-      <ActionForm action={submit} onError={reportError} submitLabel="Simpan catatan"
+      <ActionForm action={submit} submitLabel="Simpan catatan"
         submitDisabled={preview?.length === 0}
         actions={<button type="button" className="secondary" onClick={() => dialog.current?.close()}>Batal</button>}>
         <Field label="Tanggal pemberian" name="given_on" type="date" min={birth} max={today}
