@@ -615,7 +615,7 @@ td button { padding-inline: .5rem; }
 }
 .immunization-next li + li { border-top: 1px solid var(--line); }
 .immunization-next .immunization-details { flex: 1 1 13rem; }
-.immunization-details .immunization-tags { margin-top: .4rem; }
+.immunization-next .immunization-tags { margin-top: .4rem; }
 .immunization-bands { display: grid; gap: 1rem; }
 .immunization-row {
   display: grid;
@@ -628,7 +628,7 @@ td button { padding-inline: .5rem; }
 .immunization-row:last-child { padding-bottom: 0; }
 .immunization-details { display: grid; min-width: 0; gap: .15rem; overflow-wrap: anywhere; }
 .immunization-details > strong { font-size: 1.125rem; font-weight: 850; }
-.immunization-row > .immunization-actions { grid-column: 2; }
+.immunization-row > :is(.immunization-tags, .immunization-actions) { grid-column: 2; }
 .immunization-tags, .immunization-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
 .immunization-actions button { padding-inline: .65rem; }
 .immunization-actions [aria-disabled="true"] { background: var(--lilac); cursor: wait; }
@@ -649,7 +649,6 @@ td button { padding-inline: .5rem; }
 .immunization-status-expired { background: var(--blush); color: var(--danger); }
 .immunization-status-done { background: var(--ribbon); color: var(--ribbon-tone); }
 .immunization-tag, .immunization-region { padding-inline: 0; color: var(--muted); font-weight: 700; }
-.immunization-region::before { content: "·"; margin-inline-end: .1rem; }
 .immunization-source { display: grid; gap: .25rem; padding-inline: .3rem; }
 .immunization-dialog h2 { margin-bottom: .35rem; }
 .immunization-dialog-dose { margin-bottom: .85rem; color: var(--muted); }
@@ -678,6 +677,14 @@ td button { padding-inline: .5rem; }
 }
 @media (width > 40rem) {
   .immunization-row { grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; }
-  .immunization-row > .immunization-actions { grid-column: auto; justify-content: end; }
+  .immunization-row > .milestone-ribbon { grid-row: 1 / span 2; }
+  .immunization-row > .immunization-actions { grid-column: 3; grid-row: 1 / span 2; justify-content: end; }
   .immunization-row > p.immunization-actions { max-width: 13rem; text-align: end; }
+}
+@media (width > 65rem) {
+  .immunization-row { grid-template-columns: 2.2rem minmax(0, 1fr) 21rem 12rem; }
+  .immunization-row > .milestone-ribbon { grid-row: auto; }
+  .immunization-row > .immunization-tags { grid-column: 3; grid-row: 1; }
+  .immunization-row > .immunization-actions { grid-column: 4; grid-row: 1; }
+  .immunization-row > p.immunization-actions { max-width: none; }
 }
