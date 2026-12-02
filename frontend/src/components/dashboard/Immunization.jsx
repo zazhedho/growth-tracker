@@ -87,8 +87,8 @@ function DoseRow({ dose, index, birth, ...actions }) {
         <strong>{doseLabel(dose)}</strong>
         <p className="muted">{dose.vaccine_name} · {doseTiming(dose, birth)}</p>
         {dose.record && <p className="muted">Diberikan <DoseDate date={dose.record.given_on} /></p>}
+        <div className="immunization-tags"><StatusChip status={dose.status} /><DoseTags dose={dose} /></div>
       </div>
-      <div className="immunization-tags"><StatusChip status={dose.status} /><DoseTags dose={dose} /></div>
       <DoseActions dose={dose} {...actions} />
     </li>
   );
