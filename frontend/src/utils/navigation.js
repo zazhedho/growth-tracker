@@ -1,5 +1,6 @@
 export const navigationItems = [
   { href: "/", label: "Catatan", icon: "records" },
+  { href: "/imunisasi", label: "Imunisasi", icon: "immunization" },
   { href: "/keluarga", label: "Keluarga", icon: "family" },
   { href: "/akun", label: "Akun", icon: "account" },
 ];

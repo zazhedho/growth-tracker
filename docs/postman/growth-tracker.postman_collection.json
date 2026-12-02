@@ -113,6 +113,10 @@
       "value": ""
     },
     {
+      "key": "immunization_record_id",
+      "value": ""
+    },
+    {
       "key": "milestone_id",
       "value": "social-smile"
     }
@@ -2626,6 +2630,179 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List immunizations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations"
+              ]
+            },
+            "description": "Returns the active schedule, next doses, age bands, series options and combinations."
+          },
+          "response": []
+        },
+        {
+          "name": "List immunizations (scope=all)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations?scope=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "Requires immunization:list_any to read a child's immunizations outside your family."
+          },
+          "response": []
+        },
+        {
+          "name": "Record immunization dose",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"given_on\": \"2024-08-01\",\n  \"vaccine_code\": \"hb\",\n  \"dose_number\": 0,\n  \"place\": \"rumah_sakit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Returns an array of created records. Use a returned id as immunization_record_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Record immunization combination",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"given_on\": \"2024-09-30\",\n  \"combination_code\": \"pentavalen\",\n  \"place\": \"puskesmas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Correct immunization record",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations/{{immunization_record_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations",
+                "{{immunization_record_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"given_on\": \"2024-08-02\",\n  \"place\": \"klinik\",\n  \"note\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete immunization record",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}/immunizations/{{immunization_record_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}",
+                "immunizations",
+                "{{immunization_record_id}}"
+              ]
             }
           },
           "response": []

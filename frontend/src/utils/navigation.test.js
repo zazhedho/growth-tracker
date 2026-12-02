@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-test("lists the three real workspace routes in tab order", async () => {
+test("lists the four workspace routes in tab order", async () => {
   const { navigationItems } = await import("./navigation.js");
   assert.deepEqual(navigationItems.map(({ href, label }) => [href, label]), [
-    ["/", "Catatan"], ["/keluarga", "Keluarga"], ["/akun", "Akun"],
+    ["/", "Catatan"], ["/imunisasi", "Imunisasi"], ["/keluarga", "Keluarga"], ["/akun", "Akun"],
   ]);
 });
 

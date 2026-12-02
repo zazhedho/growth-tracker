@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { proxy } from "./proxy.js";
+import { config, proxy } from "./proxy.js";
 
 const policies = [
   ["development", false, "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"],
@@ -35,7 +35,7 @@ for (const [environment, google, policy] of policies) {
   });
 }
 
-for (const pathname of ["/keluarga", "/akun"]) {
+for (const pathname of ["/imunisasi", "/keluarga", "/akun"]) {
   test(`allows Google sign-in on ${pathname}, where a signed-out visitor sees the login form`, () => {
     withEnv({ NODE_ENV: "production", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "fixture-client" }, () => {
       const csp = proxy({ nextUrl: { pathname }, headers: new Headers() }).headers.get("Content-Security-Policy");
@@ -44,6 +44,10 @@ for (const pathname of ["/keluarga", "/akun"]) {
     });
   });
 }
+
+test("matches the immunization workspace route", () => {
+  assert.ok(config.matcher.includes("/imunisasi"));
+});
 
 test("keeps the reset page free of Google allowances", () => {
   withEnv({ NODE_ENV: "production", NEXT_PUBLIC_GOOGLE_CLIENT_ID: "fixture-client" }, () => {

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ageInMonths, formatAge, formatBirthDate, formatDate, todayIn } from "../../utils/dates";
+import { ageInMonths, formatDate, todayIn } from "../../utils/dates";
 import { characterFor } from "../../utils/characters";
 import { growthNote, metrics } from "../../utils/measurements";
-import AnimalFace from "../common/AnimalFace";
+import ChildHeader from "./ChildHeader";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
 import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
@@ -74,26 +74,17 @@ export default function ChildDashboard({ child, timezone, api, onError, notify }
   const latest = data?.records.at(-1);
   const note = growthNote(child, latest, curves);
   const today = todayIn(timezone);
-  const age = formatAge(child.birth_date, today);
   return (
     <article className={`child-panel ribbon-${character.ribbon}`}>
-      <div className="child-header">
-        <div className="child-heading">
-          <h1 className="name-plate">{child.name}</h1>
-          <div className="child-meta">
-            <span className="chip">Lahir {formatBirthDate(child.birth_date)}</span>
-            <span>{age}</span>
-          </div>
-          {latest ? <p className="growth-note">
-            {note || (curves !== undefined && "Perbandingan WHO belum tersedia.")}
-            <time className="muted" dateTime={latest.measured_on.slice(0, 10)}>
-              {formatDate.format(new Date(latest.measured_on))}
-            </time>
-          </p> : data && <p className="muted">Belum ada pengukuran.</p>}
-        </div>
-        <span className="character-portrait child-portrait" aria-hidden="true"><AnimalFace animal={character.animal} /></span>
-        {data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}
-      </div>
+      <ChildHeader {...{ child, character, today }}
+        action={data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}>
+        {latest ? <p className="growth-note">
+          {note || (curves !== undefined && "Perbandingan WHO belum tersedia.")}
+          <time className="muted" dateTime={latest.measured_on.slice(0, 10)}>
+            {formatDate.format(new Date(latest.measured_on))}
+          </time>
+        </p> : data && <p className="muted">Belum ada pengukuran.</p>}
+      </ChildHeader>
       {!data && (loadFailed ? <button type="button" onClick={() => {
         notify(null);
         setLoadFailed(false);

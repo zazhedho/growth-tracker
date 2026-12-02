@@ -9,6 +9,7 @@ import AddChildDialog from "./AddChildDialog";
 import ChildDashboard from "./ChildDashboard";
 import FamilyPanel from "./FamilyPanel";
 import FamilySidebar from "./FamilySidebar";
+import Immunization from "./Immunization";
 
 const WorkspaceContext = createContext(null);
 const sidebarKey = "growth-sidebar";
@@ -164,17 +165,25 @@ function FamilyLoading({ loadFailed, retryFamilies }) {
 }
 
 export function RecordsPage() {
+  return <ChildPage Panel={ChildDashboard} description="Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya." />;
+}
+
+export function ImmunizationPage() {
+  return <ChildPage Panel={Immunization} description="Tambahkan profil anak untuk mulai mencatat imunisasinya." />;
+}
+
+function ChildPage({ Panel, description }) {
   const workspace = useContext(WorkspaceContext);
   const { api, onError, notify, families, family, timezone, children, child, childLoadFailed, retryChildren, openAddChild } = workspace;
   if (!families || !timezone) return <FamilyLoading {...workspace} />;
-  if (child) return <ChildDashboard key={child.id} {...{ child, timezone, api, onError, notify }} />;
+  if (child) return <Panel key={child.id} {...{ child, timezone, api, onError, notify }} />;
   return (
     <section className="empty-panel">
       <h1>{family ? "Tambah profil anak" : "Mulai catatan keluarga"}</h1>
       {family && !children && !childLoadFailed && <output className="status-text">Memuat profil anak…</output>}
       {childLoadFailed && <button type="button" onClick={retryChildren}>Muat profil anak</button>}
       {family && children?.length === 0 && <>
-        <p>Tambahkan profil anak untuk mulai mencatat pengukuran dan perkembangannya.</p>
+        <p>{description}</p>
         <button type="button" aria-haspopup="dialog" onClick={openAddChild}>Tambah anak</button>
       </>}
       {!family && <>
