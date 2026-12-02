@@ -57,7 +57,8 @@ function ConfirmDialog({ title, message, confirmLabel, requireText, loadMessage,
       <h2 id={id + "-title"}>{title}</h2>
       <p id={id + "-message"}>{loadedMessage ?? message}</p>
       <form onSubmit={submit} aria-busy={saving}>
-        {requireText && <Field name="confirmation" label={`Ketik ${requireText} untuk konfirmasi`}
+        {requireText && <Field name="confirmation"
+          label={<>Ketik <strong className="confirm-name">{requireText}</strong> untuk konfirmasi</>}
           hint="Huruf besar dan kecil dianggap sama. Spasi di awal dan akhir diabaikan."
           autoComplete="off" value={typed} disabled={saving} onChange={(event) => setTyped(event.target.value)} />}
         {error && <p className="form-error" role="alert">{error}</p>}
