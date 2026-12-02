@@ -2,6 +2,8 @@ package immunization
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,6 +36,39 @@ func TestActiveCatalogMatchesSeed(t *testing.T) {
 	}
 	if components != 9 {
 		t.Fatalf("combination components = %d, want 9", components)
+	}
+}
+
+func TestActiveCatalogUsesDPTLabels(t *testing.T) {
+	catalog, err := NewRepository(pgtest.Open(t)).ActiveCatalog(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const wantName = "DPT / Td / Tdap"
+	if !slices.ContainsFunc(catalog.Vaccines, func(vaccine domainimmunization.Vaccine) bool {
+		return vaccine.Code == "dtp" && vaccine.Name == wantName
+	}) {
+		t.Errorf("dtp vaccine missing display name %q", wantName)
+	}
+	if !slices.ContainsFunc(catalog.Series, func(series domainimmunization.Series) bool {
+		return series.VaccineCode == "dtp" && series.Code == "default" && series.Label == wantName
+	}) {
+		t.Errorf("dtp/default series missing display label %q", wantName)
+	}
+	labels := make(map[string][]string)
+	for _, dose := range catalog.Doses {
+		if strings.HasPrefix(dose.Label, "DTP-") {
+			t.Errorf("%s/%s has old dose label %q", dose.VaccineCode, dose.SeriesCode, dose.Label)
+		}
+		if dose.VaccineCode == "dtp" {
+			labels[dose.SeriesCode] = append(labels[dose.SeriesCode], dose.Label)
+		}
+	}
+	want := []string{"DPT-1", "DPT-2", "DPT-3", "DPT-4 (booster)", "DPT-5 (booster)", "Td/Tdap (booster)"}
+	for _, series := range []string{"default", "dtpa-2-4-6"} {
+		if got := labels[series]; !slices.Equal(got, want) {
+			t.Errorf("dtp/%s dose labels = %v, want %v", series, got, want)
+		}
 	}
 }
 
