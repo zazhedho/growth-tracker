@@ -5,7 +5,7 @@ export const FormErrors = createContext({});
 const requiredGroupMessage = "Isi setidaknya satu hasil ukur.";
 
 export default function ActionForm({
-  action, onError, submitLabel, submitClass, actions, requiredGroup, children, ...props
+  action, onError, submitLabel, submitClass, submitDisabled, actions, requiredGroup, children, ...props
 }) {
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -13,7 +13,7 @@ export default function ActionForm({
 
   async function submit(event) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || submitDisabled) return;
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     const invalid = Array.from(form.elements).filter((field) => field.willValidate && !field.validity.valid);
@@ -59,7 +59,7 @@ export default function ActionForm({
         <fieldset className="form-fields" disabled={saving}>
           {children}
           <div className="actions">
-            <button type="submit" className={submitClass}>
+            <button type="submit" className={submitClass} disabled={submitDisabled}>
               {saving ? "Sedang diproses…" : submitLabel}
             </button>
             {actions}

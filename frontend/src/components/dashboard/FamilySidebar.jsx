@@ -12,6 +12,7 @@ export default function FamilySidebar({ families, family, children, child, timez
   collapsed, toggleSidebar, openAddChild, signOut, loggingOut, addChildButton }) {
   const pathname = usePathname();
   const router = useRouter();
+  const isChildPage = pathname === "/" || pathname === "/imunisasi";
   const today = timezone && todayIn(timezone);
   const toggleLabel = collapsed ? "Perluas bilah samping" : "Ciutkan bilah samping";
   const logoutLabel = loggingOut ? "Sedang keluar…" : "Keluar";
@@ -59,7 +60,7 @@ export default function FamilySidebar({ families, family, children, child, timez
   }, [collapsed, anchor, children, pathname, logoutLabel]);
 
   return (
-    <aside ref={sidebar} className="sidebar" aria-label="Ruang keluarga" data-compact={pathname !== "/"}
+    <aside ref={sidebar} className="sidebar" aria-label="Ruang keluarga" data-compact={!isChildPage}
       onPointerOver={(event) => {
         if (event.pointerType === "touch" || event.target.closest(".rail-tooltip")) return;
         setHovered(event.target.closest("a[aria-label], button[aria-label]"));
@@ -99,7 +100,7 @@ export default function FamilySidebar({ families, family, children, child, timez
                   <button className={`character-card ribbon-${character.ribbon}`} type="button"
                     aria-label={entry.name} aria-pressed={entry.id === child?.id} onClick={() => {
                       onSelectChild(entry.id);
-                      if (pathname !== "/") router.push("/");
+                      if (!isChildPage) router.push("/");
                     }}>
                     <span className="character-portrait"><AnimalFace animal={character.animal} /></span>
                     <span className="character-details">

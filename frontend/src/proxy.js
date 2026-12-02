@@ -32,4 +32,4 @@ export function proxy(request) {
   return response;
 }
 
-export const config = { matcher: ["/", "/keluarga", "/akun", "/reset-password"] };
+export const config = { matcher: ["/", "/imunisasi", "/keluarga", "/akun", "/reset-password"] };

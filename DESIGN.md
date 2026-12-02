@@ -135,6 +135,24 @@ components:
     textColor: "{colors.lilac-tone}"
     rounded: "{rounded.panel}"
     padding: "0.16rem 0.65rem"
+  immunization-status:
+    backgroundColor: "{colors.lilac}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0.15rem 0.55rem"
+  immunization-status-ready:
+    backgroundColor: "{colors.sky}"
+    textColor: "{colors.ink}"
+  immunization-status-late:
+    backgroundColor: "{colors.butter}"
+    textColor: "{colors.ink}"
+  immunization-status-expired:
+    backgroundColor: "{colors.blush}"
+    textColor: "{colors.danger}"
+  immunization-status-done:
+    backgroundColor: "{colors.mint}"
+    textColor: "{colors.mint-tone}"
   pill-tab:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -164,6 +182,12 @@ components:
     backgroundColor: "{colors.sheet}"
     rounded: "{rounded.sheet}"
     width: "30rem"
+  immunization-dialog:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sheet}"
+    padding: "{spacing.sheet-padding}"
+    width: "30rem"
   bottom-tabs:
     backgroundColor: "{colors.ink}"
     height: "3.25rem"
@@ -189,6 +213,10 @@ components:
     rounded: "{rounded.ribbon}"
     width: "2.2rem"
     height: "2.65rem"
+  immunization-row:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.ink}"
+    padding: "0.85rem 0"
 ---
 
 # Design System: zegrow
@@ -307,7 +335,7 @@ Soft, chunky and confident.
 ### Chips and Name Plates
 - **Name plate:** a capsule in the ribbon ground, with ribbon-tone text and a 1px ribbon-tone border, wrapped around the child's name in the display face (on cards and as the page h1).
 - **Birthday / age chip:** a pill in the ribbon ground with ribbon-tone text at weight 800. Inside the selected card it flips to a sheet ground.
-- **Status chip:** a lilac pill with lilac-tone text at weight 800 for passive labels like “Terpilih” and “Perangkat ini”.
+- **Status chip:** a lilac pill with lilac-tone text at weight 800 for passive labels like “Terpilih” and “Perangkat ini”. Immunization states pair an outline icon and text label, with waiting in lilac, ready in sky, late in butter, past cutoff in blush with wine text, and recorded doses in the child's ribbon ground and tone. Colour never carries status alone.
 
 ### Pill Tabs
 - **Style:** a cream pill with a control-grey border and ink text, at least 44px. Used for the metric switch (weight, length, head) and the milestone status radios.
@@ -325,14 +353,15 @@ Soft, chunky and confident.
 
 ### Navigation
 - **Sidebar:** the ink shell holds the chick-mark brand, family selector, character cards, add-child action, and primary navigation. Keluar sits at the bottom.
-- **Nav item:** Catatan, Keluarga and Akun use rounded 1.75px outline icons and 44px minimum targets. The current route has a lilac fill, ink text, white keyline and `aria-current="page"`.
+- **Nav item:** Catatan, Imunisasi, Keluarga and Akun use rounded 1.75px outline icons and 44px minimum targets. The current route has a lilac fill, ink text, white keyline and `aria-current="page"`.
 - **Rail:** the 5.75rem ink rail keeps the brand mark, child faces, add-child action, navigation and Keluar. Icon-only controls keep an accessible name.
 - **Rail tooltip:** show the control name on hover and keyboard focus. Place it outside the rail in an ink bubble with cream text, a 1px white keyline, and a 0.35rem radius.
-- **Bottom tabs:** at 48rem or less, three equally wide icon-and-label links sit in an ink bar with a bottom safe-area inset. The family selector and child strip stay at the top, with a plus card at the end.
+- **Bottom tabs:** at 48rem or less, four equally wide icon-and-label links—Catatan, Imunisasi, Keluarga and Akun—sit in an ink bar with a bottom safe-area inset. The family selector and child strip stay at the top, with a plus card at the end.
 
 ### Dialog and Invitation Banner
 
 - **Add-child dialog:** a warm sheet with a white keyline, paper shadow, ink backdrop, and a labelled heading. A native modal keeps the keyboard on the form and returns focus to its trigger.
+- **Immunization record dialog:** the same native sheet and ink backdrop, with date, vaccine and optional note fields. A mint preview names every dose a combination vaccine will record before the save action.
 - **Invitation banner:** a lilac notice with ink text and a white keyline. The pink accept action sits beside the message and wraps below it when space is tight.
 
 ### Character Card (signature)
@@ -343,6 +372,9 @@ The chart is a canvas filling clamp(15rem, 28vw, 22rem) of height. It has rose-r
 
 ### Milestone Ribbon (signature)
 Milestones are numbered ribbon tabs within the selected age band, so the list reads like a collection being filled in. **Seen** is filled with the ribbon tone and a white numeral. **Not seen** is an outline: a ribbon-tone edge around a sheet interior, with a ribbon-tone numeral. **Not yet observed** prints in greyscale (unobserved-ground and unobserved-ink).
+
+### Immunization Schedule
+The next-doses sheet leads with up to two entries side by side on desktop and one column on phones. The full schedule also stays in warm-sheet age bands, separated by a fine rose rule. Each row keeps its numbered ribbon, vaccine and timing together; a recorded date sits below. Status and programme tags stay with the dose, while actions move under its details on narrow screens and return to the row on wide screens.
 
 ### Motion
 The **settle bounce** (`ribbon-settle`, 0.32s, `cubic-bezier(.22, 1, .36, 1)`) adds a lift of 0.24rem with a -2° tilt, then a 0.06rem overshoot, then rest. It plays when a character card becomes selected, when a focused card's face is shown, and when a milestone ribbon is newly marked. It only runs under `prefers-reduced-motion: no-preference`. The sidebar width transitions over 240ms under the same motion preference.
