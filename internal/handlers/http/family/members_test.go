@@ -45,22 +45,13 @@ func TestListMembersScopeAndErrors(t *testing.T) {
 		{"invalid scope", familyID, "?scope=invalid", true, false, nil, http.StatusBadRequest, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			const accountID = "account"
-			scope := authkit.Scope{UserID: accountID}
-			if tc.permitted {
-				scope.Permissions = map[string]struct{}{"family:list_any": {}}
-			}
 			svc := &memberServiceDouble{serviceDouble: serviceDouble{err: tc.serviceErr}}
-			rec := httptest.NewRecorder()
-			ctx, _ := gin.CreateTestContext(rec)
-			ctx.Request = httptest.NewRequestWithContext(authkit.WithScope(t.Context(), scope), http.MethodGet, "/families/"+tc.id+"/members"+tc.query, nil)
-			ctx.Params = gin.Params{{Key: "family_id", Value: tc.id}}
-			New(svc).ListMembers(ctx)
+			rec := serveListMembers(t, svc, tc.id, tc.query, tc.permitted)
 
 			if rec.Code != tc.wantStatus || (svc.familyID != "") != tc.called {
 				t.Fatalf("response = %d: %s; service family ID = %q", rec.Code, rec.Body.String(), svc.familyID)
 			}
-			if tc.called && (svc.familyID != familyID || svc.actor != (domainfamily.Actor{UserID: accountID, CanListAny: tc.wantAll})) {
+			if tc.called && (svc.familyID != familyID || svc.actor != (domainfamily.Actor{UserID: memberAccountID, CanListAny: tc.wantAll})) {
 				t.Fatalf("service got %+v and %q", svc.actor, svc.familyID)
 			}
 			if tc.wantStatus == http.StatusOK {
@@ -68,6 +59,22 @@ func TestListMembersScopeAndErrors(t *testing.T) {
 			}
 		})
 	}
+}
+
+const memberAccountID = "account"
+
+func serveListMembers(t *testing.T, svc *memberServiceDouble, id, query string, permitted bool) *httptest.ResponseRecorder {
+	t.Helper()
+	scope := authkit.Scope{UserID: memberAccountID}
+	if permitted {
+		scope.Permissions = map[string]struct{}{"family:list_any": {}}
+	}
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequestWithContext(authkit.WithScope(t.Context(), scope), http.MethodGet, "/families/"+id+"/members"+query, nil)
+	ctx.Params = gin.Params{{Key: "family_id", Value: id}}
+	New(svc).ListMembers(ctx)
+	return rec
 }
 
 func assertEmptyMembers(t *testing.T, rec *httptest.ResponseRecorder) {
