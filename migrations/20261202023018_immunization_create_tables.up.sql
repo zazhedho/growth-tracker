@@ -151,7 +151,7 @@ CROSS JOIN jsonb_to_recordset((
     '{"code": "hib", "name": "Hib", "notes": "Programme via DPT-HB-Hib or heksavalen.", "is_program": true, "sort_order": 6, "is_regional": false},' ||
     '{"code": "hpv", "name": "HPV", "notes": "Programme for girls at 11 and 12 years (grade 5 and 6) ([KMK1098] p7). [IDAI-K] says \"BIAS … 1 dosis pada SD kelas 5\". BIAS: 1 dosis di SD kelas 5.", "is_program": true, "sort_order": 16, "is_regional": false},' ||
     '{"code": "influenza", "name": "Influenza", "is_program": false, "sort_order": 9, "is_regional": false},' ||
-    '{"code": "ipv", "name": "Polio suntik (IPV)", "notes": "Programme at 4 and 9 months ([KMK1098] p6). It is inside heksavalen from 2025 [KMK345]. IDAI shows IPV only in its note: \"minimal 2x IPV … usia 4 dan 9 bulan\" [IDAI-K].", "is_program": true, "sort_order": 3, "is_regional": false},' ||
+    '{"code": "ipv", "name": "Polio suntik (IPV)", "notes": "Programme at 4 and 9 months ([KMK1098] p6). Heksavalen (DPT-HB-Hib-IPV) replaces DPT-HB-Hib and IPV: some provinces from 2025, nationwide from 2026 ([KMK345] Diktum KESATU–KEDUA, [KMK932]). IDAI shows IPV only in its note: \"minimal 2x IPV … usia 4 dan 9 bulan\" [IDAI-K].", "is_program": true, "sort_order": 3, "is_regional": false},' ||
     '{"code": "je", "name": "Japanese encephalitis (JE)", "notes": "Untuk daerah endemis. Program: 10 bulan, \"hanya … daerah tertentu\" ([KMK1098] p6).", "is_program": true, "sort_order": 11, "is_regional": true},' ||
     '{"code": "mr-mmr", "name": "Campak-Rubela (MR) / MMR", "notes": "MR programme at 9 and 18 months, and at 7 years at school ([KMK1098] p6–7). MR and MMR fill the same doses, so they are one vaccine with a product note.", "is_program": true, "sort_order": 10, "is_regional": false, "alternative_group": "mr-mmr"},' ||
     '{"code": "pcv", "name": "Pneumokokus (PCV)", "notes": "Programme at 2, 3 and 12 months ([KMK1098] p6–7).", "is_program": true, "sort_order": 7, "is_regional": false},' ||
@@ -319,7 +319,7 @@ ON CONFLICT (series_id, dose_number) DO NOTHING;
 INSERT INTO immunization_combinations (code, label, source_ref)
 SELECT v.code, v.label, v.source_ref
 FROM jsonb_to_recordset((
-    '[{"code": "heksavalen", "label": "Heksavalen (DPT-HB-Hib-IPV)", "source_ref": "[KMK345] via Kemenkes releases; [IDAI-K] DTP and POLIO"},' ||
+    '[{"code": "heksavalen", "label": "Heksavalen (DPT-HB-Hib-IPV)", "source_ref": "[KMK345] Diktum KESATU–KEDUA; [KMK932]; [IDAI-K] DTP and POLIO"},' ||
     '{"code": "mmrv", "label": "MMRV", "source_ref": "[IDAI-K] VARISELA"},' ||
     '{"code": "pentavalen", "label": "Pentavalen (DPT-HB-Hib)", "source_ref": "[KMK1098] p6–7"}]'
 )::jsonb) AS v(code TEXT, label TEXT, source_ref TEXT)

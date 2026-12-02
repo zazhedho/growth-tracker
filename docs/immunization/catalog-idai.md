@@ -8,7 +8,8 @@ This is the source for the `immunization_*` seed migration. **The owner must app
   - Page 1 is the table, **[IDAI-T]**.
   - Page 2 is the "Keterangan" notes, **[IDAI-K]**.
 - **[KMK1098]**: Kepmenkes RI No. HK.01.07/MENKES/1098/2024 *Jenis dan Jadwal Imunisasi Program*, Lampiran, pages 6–7 (https://jdih.kemkes.go.id/storage/documents/pdfs/2024kepmenkes1098.pdf).
-- **[KMK345]**: Kepmenkes RI No. HK.01.07/MENKES/345/2025 on hexavalent immunisation. Its full text was not available, so it is cited through Kemenkes news releases and through [IDAI-K]'s DTP note: "Kemenkes mulai menggunakan heksavalen wP menggantikan pentavalen".
+- **[KMK345]**: Kepmenkes RI No. HK.01.07/MENKES/345/2025 *Pelaksanaan Program Imunisasi Diphteria, Pertussis, Tetanus, Hepatitis B, Haemophilus Influenzae Type B, Inactivated Poliomyelitis*, set 18 April 2025 (https://jdih.kemkes.go.id/storage/documents/pdfs/2025kepmenkes345.pdf). Diktum KESATU names the vaccine "DPT-HB-Hib-IPV (Heksavalen)". Diktum KEDUA says it "merupakan peralihan dari imunisasi DPT-HB-Hib dan Inactivated Polio Vaccine (IPV)". The decree gives no ages; Diktum KEENAM leaves them to a technical guideline (juknis) from the Dirjen for disease control, so the catalog keeps the [KMK1098] ages.
+- **[KMK932]**: Kepmenkes RI No. HK.01.07/MENKES/932/2025, set 29 September 2025, amends KESATU of [KMK345]: DIY, Bali, NTB and the Papua provinces from 2025, and every district in Indonesia from 2026 (https://jdih.kemkes.go.id/storage/documents/pdfs/2025kepmenkes932.PDF).
 
 ## How the IDAI table is read
 
@@ -33,7 +34,7 @@ The cell colours mean the following, and map to the catalog fields like this:
 |---|---|---|---|---|
 | `hb` | Hepatitis B | yes. HB-0 is in [KMK1098] p6. Doses 1–3 are given via DPT-HB-Hib, now heksavalen. The booster is given via DPT-HB-Hib at 18 months ([KMK1098] p7). | – | |
 | `polio-opv` | Polio tetes (bOPV) | yes, at 0–1, 2, 3 and 4 months ([KMK1098] p6) | – | |
-| `ipv` | Polio suntik (IPV) | yes, at 4 and 9 months ([KMK1098] p6). It is inside heksavalen from 2025 [KMK345]. | – | IDAI shows IPV only in its note: "minimal 2x IPV … usia 4 dan 9 bulan" [IDAI-K]. |
+| `ipv` | Polio suntik (IPV) | yes, at 4 and 9 months ([KMK1098] p6). Heksavalen (DPT-HB-Hib-IPV) replaces DPT-HB-Hib and IPV: some provinces from 2025, nationwide from 2026 ([KMK345] Diktum KESATU–KEDUA, [KMK932]). | – | IDAI shows IPV only in its note: "minimal 2x IPV … usia 4 dan 9 bulan" [IDAI-K]. |
 | `bcg` | BCG | yes, at 1 month ([KMK1098] p6) | – | |
 | `dtp` | DTP / Td / Tdap | yes, via DPT-HB-Hib or heksavalen at 2, 3 and 4 months, plus 18 months; DT at 7 years and Td at 8 and 11 years (school, [KMK1098] p7) | – | |
 | `hib` | Hib | yes, via DPT-HB-Hib or heksavalen | – | |
@@ -234,7 +235,7 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
 | code | label | components | source |
 |---|---|---|---|
 | `pentavalen` | Pentavalen (DPT-HB-Hib) | `dtp`, `hb`, `hib` | [KMK1098] p6–7 |
-| `heksavalen` | Heksavalen (DPT-HB-Hib-IPV) | `dtp`, `hb`, `hib`, `ipv` | [KMK345] via Kemenkes releases; [IDAI-K] DTP and POLIO |
+| `heksavalen` | Heksavalen (DPT-HB-Hib-IPV) | `dtp`, `hb`, `hib`, `ipv` | [KMK345] Diktum KESATU–KEDUA; [KMK932]; [IDAI-K] DTP and POLIO |
 | `mmrv` | MMRV | `mr-mmr`, `varicella` | [IDAI-K] VARISELA |
 
 ## Owner decisions (2026-12-02): every recommendation below is approved
@@ -248,7 +249,7 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
   - catch-up limits as in the default series.
 - **A5:** late-start and catch-up rules are shown as notes. Only the influenza age split (before or after 9 years) is modelled.
 - **A6:** HPV uses IDAI's series, with the programme note "BIAS: 1 dosis di SD kelas 5".
-- **A7:** fetch the official PDF of Kepmenkes 345/2025 before release, if it is available.
+- **A7:** fetch the official PDF of Kepmenkes 345/2025 before release, if it is available. *Done:* the texts of [KMK345] and [KMK932] were read from JDIH. They confirm the heksavalen components and rollout, and give no schedule ages.
 
 ## Ambiguities (as found, resolved above)
 
@@ -274,4 +275,4 @@ Ages are given as IDAI writes them. "→" marks the end of a window, which is ex
   - They are rich conditional rules. The catalog shows them as notes, and only the influenza age split is modelled.
   - *Recommendation:* keep them as notes for this release.
 - **A6, HPV at school.** The programme gives 1 dose (IDAI note: "BIAS … 1 dosis pada SD kelas 5"), while [KMK1098] lists grades 5 and 6. *Recommendation:* use the IDAI series and add a programme note.
-- **A7, Kepmenkes 345/2025.** Its full text was not retrieved. The hexavalent switch is cited via Kemenkes releases and IDAI's note. *Recommendation:* fetch the official PDF before release, if available.
+- **A7, Kepmenkes 345/2025.** Resolved. The official texts of [KMK345] and [KMK932] confirm DPT-HB-Hib-IPV and the nationwide switch from 2026. Ages stay on [KMK1098] until the juknis is published.
