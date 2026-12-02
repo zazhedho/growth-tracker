@@ -1,7 +1,42 @@
+export const phoneMinLength = 9;
+export const phoneMaxLength = 15;
+export const phonePattern = `(?:[0-9]{${phoneMinLength},${phoneMaxLength}}|\\+[0-9]{${phoneMinLength - 1},${phoneMaxLength - 1}})`;
+export const otpLength = 6;
+export const otpPattern = `[0-9]{${otpLength}}`;
+
+export function sanitizePhone(value) {
+  const cleaned = value.replace(/[^0-9+]/g, "");
+  return cleaned.replace(/(?!^)\+/g, "").slice(0, phoneMaxLength);
+}
+
+export function sanitizeOTP(value) {
+  return value.replace(/[^0-9]/g, "").slice(0, otpLength);
+}
+
+export function sanitizeMeasurement(value) {
+  return value.replace(/[eE+-]/g, "");
+}
+
+export function trimmedName(raw, min, max) {
+  const value = raw.trim();
+  if (!value) return { value, message: "Nama tidak boleh kosong." };
+  if (value.length < min) return { value, message: `Isi minimal ${min} karakter.` };
+  if (value.length > max) return { value, message: `Isi maksimal ${max} karakter.` };
+  return { value, message: "" };
+}
+
 export function fieldMessage(field) {
   const state = field.validity;
   if (state.valid) return "";
   if (state.badInput) return field.type === "number" ? "Masukkan angka yang valid." : "Masukkan tanggal yang valid.";
+  if (field.name === "otp_code" && (state.valueMissing || state.patternMismatch)) {
+    return "Masukkan kode verifikasi 6 digit.";
+  }
+  if (field.type === "tel" && (state.patternMismatch || state.tooShort || state.tooLong)) {
+    return /^\+?[0-9]*$/.test(field.value)
+      ? `Nomor HP harus berisi ${phoneMinLength}–${phoneMaxLength} karakter.`
+      : "Nomor HP hanya boleh berisi angka dan tanda + di awal.";
+  }
   if (state.valueMissing) return "Wajib diisi.";
   if (state.typeMismatch && field.type === "email") return "Masukkan email yang valid.";
   if (state.tooShort) return `Isi minimal ${field.minLength} karakter.`;

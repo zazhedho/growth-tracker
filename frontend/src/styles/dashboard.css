@@ -339,6 +339,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .2em; }
 .form-fields { display: grid; min-inline-size: 0; gap: .75rem; border: 0; margin: 0; padding: 0; }
 .form-fields > .actions { justify-content: start; }
 .auth-fields .actions > button { width: 100%; }
+.auth-fields .status-text { overflow-wrap: anywhere; }
 .field { display: grid; gap: .35rem; min-width: 0; }
 .field-label-row { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; column-gap: .5rem; }
 .password-field { position: relative; }

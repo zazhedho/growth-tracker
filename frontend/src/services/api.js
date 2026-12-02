@@ -9,13 +9,33 @@ export async function request(path, method, data, token) {
     const payload = response.headers.get("Content-Type")?.includes("application/json") && response.status !== 204
       ? await response.json()
       : {};
-    return { status: response.status, ok: response.ok, data: payload.data };
+    return {
+      status: response.status, ok: response.ok, data: payload.data,
+      error: Array.isArray(payload.error) ? payload.error[0]?.message : payload.error,
+      retryAfter: response.headers.get("Retry-After"),
+    };
   } catch {
     throw new Error("Server belum bisa dihubungi. Coba lagi.");
   }
 }
 
-export function messageFor(path, status) {
+export function messageFor(path, status, error) {
+  if (path === "/user/register" && status === 400) {
+    switch (error) {
+      case "invalid or expired OTP":
+        return "Kode verifikasi salah atau kedaluwarsa. Coba lagi atau minta kode baru.";
+      case "too many OTP attempts":
+        return "Terlalu banyak percobaan kode. Minta kode baru.";
+      case "otp_code is required":
+        return "Kode verifikasi diperlukan. Muat ulang halaman untuk meminta kode.";
+    }
+  }
+  if (path === "/user/register/otp/send") {
+    if (status === 429) return "Tunggu sebelum meminta kode verifikasi lagi.";
+    if (status === 400 && error === "registration OTP is disabled") {
+      return "Verifikasi email sedang dinonaktifkan. Muat ulang halaman untuk melanjutkan.";
+    }
+  }
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }

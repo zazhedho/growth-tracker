@@ -116,17 +116,16 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
         {editingProfile && <ActionForm action={saveProfile} onError={onError} submitLabel="Simpan profil"
           actions={<button className="secondary" type="button" onClick={closeProfile}>Batal</button>}>
           <Field label="Nama" name="name" defaultValue={profile.name || ""} autoComplete="name"
-            required minLength={3} maxLength={100} pattern="\s*\S[\s\S]+\S\s*" autoFocus />
+            trim required minLength={3} maxLength={100} autoFocus />
           <div className="field account-email">
             <strong>Email</strong>
             <p>{profile.email || "Belum diisi"}</p>
             <p className="muted">Email digunakan untuk masuk dan tidak dapat diubah di sini.</p>
           </div>
-          <Field label="Nomor telepon" name="phone" type="tel" inputMode="tel" autoComplete="tel"
-            minLength={9} maxLength={15} pattern="\s*|.*[0-9].*"
-            value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Field label="Nomor telepon" name="phone" type="tel"
+            value={phone} onInput={(event) => setPhone(event.target.value)} />
           {phoneChanged && <Field label="Kata sandi saat ini" name="current_password" type="password"
-            autoComplete="current-password" required maxLength={72} />}
+            autoComplete="current-password" required maxLength={64} />}
         </ActionForm>}
       </section>
       <section className="sheet account-sheet" aria-labelledby="password-title">

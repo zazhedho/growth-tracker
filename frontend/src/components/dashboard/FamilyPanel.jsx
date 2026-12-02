@@ -26,7 +26,7 @@ export default function FamilyPanel({ api, families, family, onSelectFamily, cre
         <section className="sheet family-action" aria-labelledby="create-family-title">
           <h2 id="create-family-title">Buat keluarga</h2>
           <ActionForm action={createFamily} onError={onError} submitLabel="Buat keluarga" submitClass="secondary">
-            <Field label="Nama keluarga" name="name" maxLength={80} required />
+            <Field label="Nama keluarga" name="name" trim maxLength={80} required />
           </ActionForm>
         </section>
         {family?.role === "owner" && <InvitationPanel key={family.id} {...{ api, family, onError, notify }} />}

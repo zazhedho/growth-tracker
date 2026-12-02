@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { messageFor, request } from "../services/api.js";
+
+test("OTP is opt-in and only a successful status can turn it on", async () => {
+  const { registrationOTP } = await import("./registration-otp.js");
+  assert.equal(registrationOTP(undefined), null);
+  assert.equal(registrationOTP({ ok: false, data: { otp_enabled: true, otp_cooldown: 60 } }), null);
+  assert.equal(registrationOTP({ ok: true, data: { enabled: true, otp_enabled: false, otp_cooldown: 60 } }), null);
+  assert.equal(registrationOTP({ ok: true, data: { otp_enabled: "true", otp_cooldown: 60 } }), null);
+  assert.equal(registrationOTP({ ok: true, data: { enabled: true, otp_enabled: true, otp_cooldown: 60 } }), 60);
+  assert.equal(registrationOTP({ ok: true, data: { otp_enabled: true, otp_cooldown: 0 } }), 0);
+  assert.equal(registrationOTP({ ok: true, data: { otp_enabled: true, otp_cooldown: -1 } }), 0);
+});
+
+test("resend cooldown rounds up and never goes below zero", async () => {
+  const { remainingSeconds, cooldownSeconds } = await import("./registration-otp.js");
+  assert.equal(remainingSeconds(31000, 1000), 30);
+  assert.equal(remainingSeconds(31000, 30999), 1);
+  assert.equal(remainingSeconds(31000, 32000), 0);
+  assert.equal(cooldownSeconds("45"), 45);
+  assert.equal(cooldownSeconds("invalid"), 0);
+});
+
+test("localizes OTP API errors while keeping other registration failures generic", () => {
+  assert.equal(messageFor("/user/register", 400, "invalid or expired OTP"),
+    "Kode verifikasi salah atau kedaluwarsa. Coba lagi atau minta kode baru.");
+  assert.equal(messageFor("/user/register", 400, "too many OTP attempts"),
+    "Terlalu banyak percobaan kode. Minta kode baru.");
+  assert.equal(messageFor("/user/register", 400, "otp_code is required"),
+    "Kode verifikasi diperlukan. Muat ulang halaman untuk meminta kode.");
+  assert.equal(messageFor("/user/register", 400, "other"), "Periksa kembali data yang diisi.");
+  assert.equal(messageFor("/user/register/otp/send", 429),
+    "Tunggu sebelum meminta kode verifikasi lagi.");
+  assert.equal(messageFor("/user/register/otp/send", 400, "registration OTP is disabled"),
+    "Verifikasi email sedang dinonaktifkan. Muat ulang halaman untuk melanjutkan.");
+});
+
+test("reads OTP error details and retry timing from the actual API envelope", async (context) => {
+  context.mock.method(globalThis, "fetch", async () => Response.json({
+    error: [{ code: "BAD_REQUEST", message: "invalid or expired OTP" }],
+  }, { status: 400, headers: { "Retry-After": "42" } }));
+  const path = "/user/register";
+  const result = await request(path, "POST", {});
+  assert.equal(result.error, "invalid or expired OTP");
+  assert.equal(result.retryAfter, "42");
+});

@@ -1,5 +1,5 @@
 import { createContext, useRef, useState } from "react";
-import { fieldMessage } from "../../utils/form-validation";
+import { fieldMessage, trimmedName } from "../../utils/form-validation";
 
 export const FormErrors = createContext({});
 const requiredGroupMessage = "Isi setidaknya satu hasil ukur.";
@@ -16,15 +16,24 @@ export default function ActionForm({
     if (pending.current || submitDisabled) return;
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
-    const invalid = Array.from(form.elements).filter((field) => field.willValidate && !field.validity.valid);
-    const messages = Object.fromEntries(invalid.map((field) => [field.name, fieldMessage(field)]));
+    const fields = Array.from(form.elements).filter((field) => field.willValidate);
+    const messages = {};
+    for (const field of fields) {
+      if (field.hasAttribute("data-trim")) {
+        const { value, message } = trimmedName(field.value, field.dataset.minLength, field.dataset.maxLength);
+        data[field.name] = value;
+        if (message) messages[field.name] = message;
+      } else if (!field.validity.valid) {
+        messages[field.name] = fieldMessage(field);
+      }
+    }
     if (requiredGroup && !requiredGroup.some((name) => data[name])) {
       const name = requiredGroup[0];
       messages[name] ||= requiredGroupMessage;
     }
     setErrors(messages);
     if (Object.keys(messages).length) {
-      (invalid[0] || form.elements.namedItem(requiredGroup[0]))?.focus();
+      fields.find((field) => Object.hasOwn(messages, field.name))?.focus();
       return;
     }
 

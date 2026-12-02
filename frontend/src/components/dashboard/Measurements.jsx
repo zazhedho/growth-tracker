@@ -1,5 +1,6 @@
 import { formatDate, formatNumber, dateValue, todayIn } from "../../utils/dates";
 import { metrics } from "../../utils/measurements";
+import { sanitizeMeasurement } from "../../utils/form-validation";
 import ActionForm from "../common/ActionForm";
 import DisclosureSummary from "../common/DisclosureSummary";
 import Field from "../common/Field";
@@ -26,7 +27,17 @@ export function MeasurementEditor({ child, timezone, record, onSave, onCancel, o
           defaultValue={record ? dateValue(record.measured_on) : today} autoFocus required />
         {Object.entries(metrics).map(([field, metric]) => (
           <Field key={field} label={`${metric.label} (${metric.unit})`} name={field} type="number"
-            min="0.01" max={metric.max} step="0.01" inputMode="decimal" defaultValue={record?.[field] ?? ""} />
+            min="0.01" max={metric.max} step="0.01" inputMode="decimal" defaultValue={record?.[field] ?? ""}
+            onKeyDown={(event) => {
+              if (!event.ctrlKey && !event.metaKey && /^[eE+-]$/.test(event.key)) event.preventDefault();
+            }}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData("text");
+              const value = sanitizeMeasurement(text);
+              if (text === value) return;
+              event.preventDefault();
+              if (value) event.currentTarget.ownerDocument.execCommand("insertText", false, value);
+            }} />
         ))}
         <p>Isi setidaknya satu hasil ukur.</p>
       </ActionForm>
