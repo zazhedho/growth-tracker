@@ -59,7 +59,7 @@ export function MeasurementHistory({ records, onEdit }) {
                 ))}
               </tbody>
             </table>
-            <ul className="history-cards" role="list">
+            <ul className="history-cards">
               {visibleRecords.map((record) => (
                 <li key={record.id}>
                   <div className="history-card-header">
