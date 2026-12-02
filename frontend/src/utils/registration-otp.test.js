@@ -43,6 +43,7 @@ test("localizes OTP API errors while keeping other registration failures generic
 test("localizes invitation, password, profile, and Google errors for their specific routes and statuses", () => {
   const cases = [
     ["/family-invitations/accept", 400, "Undangan sudah dipakai, kedaluwarsa, atau tidak valid."],
+    ["/family-invitations/accept", 409, "Akun ini sudah tergabung dalam keluarga tersebut."],
     ["/user/reset-password", 400, "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru."],
     ["/user/change/password", 400, "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat."],
     ["/user", 400, "Periksa kembali isian profil dan kata sandi saat ini."],

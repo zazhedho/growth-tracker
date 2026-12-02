@@ -68,6 +68,7 @@ export default function useSession() {
       throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
     }
     throw Object.assign(new Error(messageFor(path, result.status, result.error)), {
+      status: result.status,
       registrationIssue: registrationDetailsIssue(path, result.status, result.error),
     });
   }, [clear, store]);
