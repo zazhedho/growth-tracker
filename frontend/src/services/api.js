@@ -62,6 +62,9 @@ export function messageFor(path, status, error) {
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }
+  if (path === "/family-invitations/accept" && status === 409) {
+    return "Akun ini sudah tergabung dalam keluarga tersebut.";
+  }
   if (path === "/user/reset-password" && status === 400) {
     return "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru.";
   }
