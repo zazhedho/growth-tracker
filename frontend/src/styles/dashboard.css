@@ -667,7 +667,8 @@ td button { padding-inline: .5rem; }
   .immunization-status, .immunization-tag, .immunization-region { gap: .25rem; font-size: .75rem; }
   .immunization-status { padding: .1rem .45rem; }
   .immunization-status svg { width: .8rem; height: .8rem; }
-  .immunization-row > .immunization-actions { margin-top: .15rem; }
+  .immunization-row > .immunization-actions { margin-top: .15rem; justify-content: end; text-align: end; }
+  .immunization-next .immunization-actions { margin-inline-start: auto; }
 }
 @media (width > 48rem) {
   .immunization-next > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
