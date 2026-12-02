@@ -28,6 +28,8 @@ type seriesChoice struct {
 
 const recordsTable = "immunization_records"
 const seriesTable = "immunization_child_series"
+const byChild = "child_id = ?"
+const byRecord = "id = ? AND child_id = ?"
 
 func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db.Session(&gorm.Session{Logger: gormlogger.Discard})}
@@ -47,10 +49,10 @@ func (r *Repository) ChildState(ctx context.Context, childID string) ([]domainim
 	var records []domainimmunization.Record
 	var choices []seriesChoice
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Table(recordsTable).Where("child_id = ?", childID).Order("vaccine_code, dose_number, occurrence").Find(&records).Error; err != nil {
+		if err := tx.Table(recordsTable).Where(byChild, childID).Order("vaccine_code, dose_number, occurrence").Find(&records).Error; err != nil {
 			return err
 		}
-		return tx.Table(seriesTable).Where("child_id = ?", childID).Find(&choices).Error
+		return tx.Table(seriesTable).Where(byChild, childID).Find(&choices).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	selected := make(map[string]string, len(choices))
 	for _, choice := range choices {
@@ -98,7 +100,7 @@ func storeSeries(tx *gorm.DB, childID string, choices map[string]string) error {
 func (r *Repository) UpdateRecord(ctx context.Context, userID, childID, recordID string, given time.Time, place, note *string) (domainimmunization.Record, error) {
 	var record domainimmunization.Record
 	err := r.write(ctx, userID, childID, func(tx *gorm.DB) error {
-		if err := tx.Table(recordsTable).Where("id = ? AND child_id = ?", recordID, childID).Take(&record).Error; err != nil {
+		if err := tx.Table(recordsTable).Where(byRecord, recordID, childID).Take(&record).Error; err != nil {
 			return repositoryshared.NotFound(err, domainimmunization.ErrNotFound)
 		}
 		record.GivenOn = given
@@ -106,7 +108,7 @@ func (r *Repository) UpdateRecord(ctx context.Context, userID, childID, recordID
 			return err
 		}
 		result := tx.Table(recordsTable).Model(&record).Clauses(clause.Returning{}).
-			Where("id = ? AND child_id = ?", recordID, childID).
+			Where(byRecord, recordID, childID).
 			Updates(map[string]any{"given_on": given, "place": place, "note": note, "updated_by": userID})
 		return repositoryshared.Changed(result, domainimmunization.ErrNotFound)
 	})
@@ -117,7 +119,7 @@ func (r *Repository) DeleteRecord(ctx context.Context, userID, childID, recordID
 	return r.write(ctx, userID, childID, func(tx *gorm.DB) error {
 		var record domainimmunization.Record
 		result := tx.Table(recordsTable).Clauses(clause.Returning{}).
-			Where("id = ? AND child_id = ?", recordID, childID).Delete(&record)
+			Where(byRecord, recordID, childID).Delete(&record)
 		if err := repositoryshared.Changed(result, domainimmunization.ErrNotFound); err != nil {
 			return err
 		}
@@ -152,7 +154,7 @@ func (r *Repository) write(ctx context.Context, userID, childID string, change f
 
 func checkRecordOrder(tx *gorm.DB, childID string, candidates []domainimmunization.Record) error {
 	var records []domainimmunization.Record
-	if err := tx.Table(recordsTable).Where("child_id = ?", childID).Find(&records).Error; err != nil {
+	if err := tx.Table(recordsTable).Where(byChild, childID).Find(&records).Error; err != nil {
 		return err
 	}
 	for _, candidate := range candidates {

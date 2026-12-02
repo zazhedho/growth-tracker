@@ -11,7 +11,7 @@ const PastLimit Status = "lewat_batas"
 const Done Status = "sudah"
 const NotNeeded Status = "tidak_diperlukan"
 
-func DueDate(d Dose, birth time.Time, previousGiven *time.Time, lastOccurrence *time.Time) (time.Time, bool) {
+func DueDate(d Dose, birth time.Time, previousGiven, lastOccurrence *time.Time) (time.Time, bool) {
 	switch d.Timing.Kind {
 	case "age":
 		return d.Timing.Recommended.AddTo(birth), true
@@ -30,7 +30,7 @@ func DueDate(d Dose, birth time.Time, previousGiven *time.Time, lastOccurrence *
 	}
 }
 
-func StatusOf(d Dose, birth, today time.Time, due time.Time, hasDue bool, recorded bool) Status {
+func StatusOf(d Dose, birth, today, due time.Time, hasDue, recorded bool) Status {
 	switch {
 	case recorded:
 		return Done

@@ -37,20 +37,27 @@ func (s childState) vaccineSeries(vaccine string) []domainimmunization.Series {
 
 func selectSeries(choices []domainimmunization.Series, requested string, birth, date time.Time, preview bool) string {
 	if requested != "" || !ambiguousAge(choices, birth, date) {
-		for _, series := range choices {
-			if requested != "" && series.Code != requested {
-				continue
-			}
-			if series.Selector == "age_at_first_dose" && !matchesAge(series, birth, date) {
-				continue
-			}
-			if requested != "" || series.Selector != "product" || len(choices) == 1 {
-				return series.Code
-			}
+		if code := firstFitting(choices, requested, birth, date); code != "" {
+			return code
 		}
 	}
 	if preview && len(choices) > 0 {
 		return previewSeries(choices, birth, date)
+	}
+	return ""
+}
+
+func firstFitting(choices []domainimmunization.Series, requested string, birth, date time.Time) string {
+	for _, series := range choices {
+		if requested != "" && series.Code != requested {
+			continue
+		}
+		if series.Selector == "age_at_first_dose" && !matchesAge(series, birth, date) {
+			continue
+		}
+		if requested != "" || series.Selector != "product" || len(choices) == 1 {
+			return series.Code
+		}
 	}
 	return ""
 }
