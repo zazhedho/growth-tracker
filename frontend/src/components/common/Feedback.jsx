@@ -63,7 +63,8 @@ export function Toast({ toast, dispatch }) {
       const offset = overlaps ? focus.bottom + gap - top : 0;
       const limit = tabs?.getBoundingClientRect().top ?? window.innerHeight;
       region.style.setProperty("--toast-focus-offset", offset + "px");
-      region.toggleAttribute("data-cramped", top + offset + height + gap > limit);
+      if (top + offset + height + gap > limit) region.dataset.cramped = "";
+      else delete region.dataset.cramped;
     }
 
     function clearFocus(event) {
@@ -85,7 +86,7 @@ export function Toast({ toast, dispatch }) {
       document.removeEventListener("focusin", placeToast);
       document.removeEventListener("focusout", clearFocus);
       region.style.removeProperty("--toast-focus-offset");
-      region.removeAttribute("data-cramped");
+      delete region.dataset.cramped;
     };
   }, [visible]);
 
