@@ -24,14 +24,14 @@ function formPayload(fields, dose, combination, series) {
 
 function CombinationPreview({ doses }) {
   return (
-    <output className="immunization-preview">
+    <div className="immunization-preview" aria-live="polite">
       {doses.length ? <>
         <strong>Dosis yang akan dicatat</strong>
-        <span className="immunization-preview-list" role="list">
-          {doses.map((dose) => <span key={dose.vaccine_code} role="listitem">{doseLabel(dose)}</span>)}
-        </span>
+        <ul className="immunization-preview-list">
+          {doses.map((dose) => <li key={dose.vaccine_code}>{doseLabel(dose)}</li>)}
+        </ul>
       </> : "Tidak ada dosis yang bisa dicatat pada tanggal ini."}
-    </output>
+    </div>
   );
 }
 

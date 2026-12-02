@@ -654,8 +654,8 @@ td button { padding-inline: .5rem; }
 .immunization-dialog-dose { margin-bottom: .85rem; color: var(--muted); }
 .immunization-dialog .notice { margin-bottom: .75rem; }
 .immunization-preview { display: block; padding: .55rem .75rem; border-radius: .75rem; background: var(--mint); }
-.immunization-preview-list { display: flex; flex-wrap: wrap; gap: .15rem 1.65rem; padding-inline-start: 1.1rem; margin-top: .25rem; }
-.immunization-preview-list > span { display: list-item; list-style: disc; }
+.immunization-preview-list { display: flex; flex-wrap: wrap; gap: .15rem 1.65rem; padding-inline-start: 1.1rem; margin: .25rem 0 0; }
+.immunization-preview-list > li { list-style: disc; }
 .immunization-dialog .actions { justify-content: end; }
 @media (width <= 48rem) {
   .immunization-actions button { scroll-margin-bottom: calc(var(--bottom-tabs-clearance) + .5rem); }
