@@ -101,17 +101,17 @@ func TestAcceptInvitationRejectsShortToken(t *testing.T) {
 }
 
 func (r *repositoryDouble) DeleteFamily(_ context.Context, userID, familyID string) error {
-	r.writeArgs = []string{userID, familyID}
+	r.writeArgs = []string{"delete", userID, familyID}
 	return r.err
 }
 
 func (r *repositoryDouble) RemoveMember(_ context.Context, userID, familyID, memberID string) error {
-	r.writeArgs = []string{userID, familyID, memberID}
+	r.writeArgs = []string{"remove", userID, familyID, memberID}
 	return r.err
 }
 
 func (r *repositoryDouble) LeaveFamily(_ context.Context, userID, familyID string) error {
-	r.writeArgs = []string{userID, familyID}
+	r.writeArgs = []string{"leave", userID, familyID}
 	return r.err
 }
 
@@ -125,9 +125,9 @@ func TestFamilyWritesUseCallerIdentity(t *testing.T) {
 		args  []string
 		err   error
 	}{
-		{func() error { return svc.DeleteFamily(ctx, userID, familyID) }, []string{userID, familyID}, domainfamily.ErrNotFound},
-		{func() error { return svc.RemoveMember(ctx, userID, familyID, memberID) }, []string{userID, familyID, memberID}, domainfamily.ErrOwnerRemoval},
-		{func() error { return svc.LeaveFamily(ctx, userID, familyID) }, []string{userID, familyID}, domainfamily.ErrOwnerLeave},
+		{func() error { return svc.DeleteFamily(ctx, userID, familyID) }, []string{"delete", userID, familyID}, domainfamily.ErrNotFound},
+		{func() error { return svc.RemoveMember(ctx, userID, familyID, memberID) }, []string{"remove", userID, familyID, memberID}, domainfamily.ErrOwnerRemoval},
+		{func() error { return svc.LeaveFamily(ctx, userID, familyID) }, []string{"leave", userID, familyID}, domainfamily.ErrOwnerLeave},
 	} {
 		repo.err = tc.err
 		if err := tc.write(); !errors.Is(err, tc.err) || !reflect.DeepEqual(repo.writeArgs, tc.args) {

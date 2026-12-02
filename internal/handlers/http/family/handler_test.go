@@ -176,17 +176,17 @@ func TestFamilyWritesRejectMalformedJSON(t *testing.T) {
 }
 
 func (s *serviceDouble) DeleteFamily(_ context.Context, userID, familyID string) error {
-	s.writeArgs = []string{userID, familyID}
+	s.writeArgs = []string{"delete", userID, familyID}
 	return s.err
 }
 
 func (s *serviceDouble) RemoveMember(_ context.Context, userID, familyID, memberID string) error {
-	s.writeArgs = []string{userID, familyID, memberID}
+	s.writeArgs = []string{"remove", userID, familyID, memberID}
 	return s.err
 }
 
 func (s *serviceDouble) LeaveFamily(_ context.Context, userID, familyID string) error {
-	s.writeArgs = []string{userID, familyID}
+	s.writeArgs = []string{"leave", userID, familyID}
 	return s.err
 }
 
@@ -196,15 +196,16 @@ func TestFamilyWriteResponses(t *testing.T) {
 	const memberID = "22222222-2222-2222-2222-222222222222"
 	for _, tc := range []struct {
 		call   func(*Handler, *gin.Context)
+		op     string
 		err    error
 		status int
 		member string
 	}{
-		{(*Handler).DeleteFamily, nil, http.StatusNoContent, ""},
-		{(*Handler).RemoveMember, nil, http.StatusNoContent, memberID},
-		{(*Handler).RemoveMember, domainfamily.ErrOwnerRemoval, http.StatusBadRequest, memberID},
-		{(*Handler).LeaveFamily, domainfamily.ErrOwnerLeave, http.StatusBadRequest, ""},
-		{(*Handler).LeaveFamily, domainfamily.ErrNotFound, http.StatusNotFound, ""},
+		{(*Handler).DeleteFamily, "delete", nil, http.StatusNoContent, ""},
+		{(*Handler).RemoveMember, "remove", nil, http.StatusNoContent, memberID},
+		{(*Handler).RemoveMember, "remove", domainfamily.ErrOwnerRemoval, http.StatusBadRequest, memberID},
+		{(*Handler).LeaveFamily, "leave", domainfamily.ErrOwnerLeave, http.StatusBadRequest, ""},
+		{(*Handler).LeaveFamily, "leave", domainfamily.ErrNotFound, http.StatusNotFound, ""},
 	} {
 		svc := &serviceDouble{err: tc.err}
 		rec := httptest.NewRecorder()
@@ -217,10 +218,10 @@ func TestFamilyWriteResponses(t *testing.T) {
 		if rec.Code != tc.status || (tc.err != nil && !strings.Contains(rec.Body.String(), tc.err.Error())) {
 			t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
 		}
-		if len(svc.writeArgs) < 2 || svc.writeArgs[0] != caller || svc.writeArgs[1] != familyID {
+		if len(svc.writeArgs) < 3 || svc.writeArgs[0] != tc.op || svc.writeArgs[1] != caller || svc.writeArgs[2] != familyID {
 			t.Fatalf("service args = %v", svc.writeArgs)
 		}
-		if tc.member != "" && (len(svc.writeArgs) != 3 || svc.writeArgs[2] != tc.member) {
+		if tc.member != "" && (len(svc.writeArgs) != 4 || svc.writeArgs[3] != tc.member) {
 			t.Fatalf("service args = %v, want target %s", svc.writeArgs, tc.member)
 		}
 	}
