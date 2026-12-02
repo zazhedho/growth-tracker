@@ -7,7 +7,7 @@ import AddChildDialog from "./AddChildDialog";
 import ChildHeader from "./ChildHeader";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
-import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
+import { MeasurementEditor, MeasurementHistory } from "./Measurements";
 
 export default function ChildDashboard({ child, canDeleteChild, onChildUpdated, onChildDeleted, timezone, api, notify }) {
   const [data, setData] = useState(null);
@@ -115,14 +115,8 @@ export default function ChildDashboard({ child, canDeleteChild, onChildUpdated, 
         <>
           {editing !== undefined && <MeasurementEditor key={editing?.id || "new"} {...{ child, timezone }}
             record={editing} onSave={saveMeasurement} onCancel={closeEditor} />}
-          <div className="growth-grid">
-            <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} retryCurves={retryCurves} />
-            <section className="sheet reading-panel" aria-labelledby="latest-title">
-              <h2 id="latest-title">Ukuran terakhir</h2>
-              <LatestMeasurements records={data.records} />
-              <MeasurementHistory records={data.records} onEdit={setEditing} />
-            </section>
-          </div>
+          <GrowthChart child={child} records={data.records} curves={curves} tone={character.tone} retryCurves={retryCurves} />
+          <MeasurementHistory records={data.records} onEdit={setEditing} />
           <Milestones milestones={data.milestones} age={ageInMonths(child.birth_date, today)} onSave={saveMilestone} />
         </>
       )}

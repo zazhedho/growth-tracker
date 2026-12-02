@@ -1,20 +1,9 @@
+import { useState } from "react";
 import { formatDate, formatNumber, dateValue, todayIn } from "../../utils/dates";
-import { metrics } from "../../utils/measurements";
+import { measurementHistoryPreviewSize, metrics, visibleMeasurementHistory } from "../../utils/measurements";
 import { sanitizeMeasurement } from "../../utils/form-validation";
 import ActionForm from "../common/ActionForm";
-import DisclosureSummary from "../common/DisclosureSummary";
 import Field from "../common/Field";
-
-export function LatestMeasurements({ records }) {
-  return (
-    <dl className="measurements">
-      {Object.entries(metrics).map(([field, metric]) => {
-        const value = records.findLast((record) => record[field] != null)?.[field];
-        return <div key={field}><dt>{metric.label}</dt><dd>{value == null ? "—" : `${formatNumber.format(value)} ${metric.unit}`}</dd></div>;
-      })}
-    </dl>
-  );
-}
 
 export function MeasurementEditor({ child, timezone, record, onSave, onCancel }) {
   const today = todayIn(timezone);
@@ -46,47 +35,57 @@ export function MeasurementEditor({ child, timezone, record, onSave, onCancel })
 }
 
 export function MeasurementHistory({ records, onEdit }) {
-  const newestFirst = [...records].reverse();
+  const [expanded, setExpanded] = useState(false);
+  const visibleRecords = visibleMeasurementHistory(records, expanded);
   return (
-    <details className="history">
-      <DisclosureSummary>Riwayat pengukuran</DisclosureSummary>
-      {records.length === 0 ? <p>Belum ada pengukuran.</p> : <>
-        <section className="table-wrap" aria-label="Tabel riwayat pengukuran">
-          <table>
-            <thead><tr><th scope="col">Tanggal</th><th scope="col">Berat (kg)</th><th scope="col">Panjang (cm)</th>
-              <th scope="col">Lingkar kepala (cm)</th><th scope="col">Tindakan</th></tr></thead>
-            <tbody>
-              {newestFirst.map((record) => (
-                <tr key={record.id}>
-                  <td>{formatDate.format(new Date(record.measured_on))}</td>
-                  {Object.keys(metrics).map((field) => (
-                    <td key={field}>{record[field] == null ? "—" : formatNumber.format(record[field])}</td>
-                  ))}
-                  <td><button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <ul className="history-cards">
-          {newestFirst.map((record) => (
-            <li key={record.id}>
-              <div className="history-card-header">
-                <time dateTime={dateValue(record.measured_on)}>{formatDate.format(new Date(record.measured_on))}</time>
-                <button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button>
-              </div>
-              <dl>
-                {Object.entries(metrics).map(([field, metric]) => (
-                  <div key={field}>
-                    <dt>{metric.tab}</dt>
-                    <dd>{record[field] == null ? "—" : `${formatNumber.format(record[field])} ${metric.unit}`}</dd>
-                  </div>
+    <section className="sheet history" aria-labelledby="history-title">
+      <div className="history-layout">
+        <h2 id="history-title">Riwayat pengukuran</h2>
+        {records.length === 0 && <p className="muted">Belum ada pengukuran.</p>}
+        {records.length > 0 && (
+          <div id="history-records">
+            <table className="history-table" aria-labelledby="history-title">
+              <thead><tr><th scope="col">Tanggal</th><th scope="col">Berat (kg)</th><th scope="col">Panjang (cm)</th>
+                <th scope="col">Lingkar kepala (cm)</th><th scope="col">Tindakan</th></tr></thead>
+              <tbody>
+                {visibleRecords.map((record) => (
+                  <tr key={record.id}>
+                    <td>{formatDate.format(new Date(record.measured_on))}</td>
+                    {Object.keys(metrics).map((field) => (
+                      <td key={field}>{record[field] == null ? "—" : formatNumber.format(record[field])}</td>
+                    ))}
+                    <td><button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button></td>
+                  </tr>
                 ))}
-              </dl>
-            </li>
-          ))}
-        </ul>
-      </>}
-    </details>
+              </tbody>
+            </table>
+            <ul className="history-cards" role="list">
+              {visibleRecords.map((record) => (
+                <li key={record.id}>
+                  <div className="history-card-header">
+                    <time dateTime={dateValue(record.measured_on)}>{formatDate.format(new Date(record.measured_on))}</time>
+                    <button className="quiet" type="button" onClick={() => onEdit(record)}>Koreksi</button>
+                  </div>
+                  <dl>
+                    {Object.entries(metrics).map(([field, metric]) => (
+                      <div key={field}>
+                        <dt>{metric.tab}</dt>
+                        <dd>{record[field] == null ? "—" : `${formatNumber.format(record[field])} ${metric.unit}`}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {records.length > measurementHistoryPreviewSize && (
+          <button type="button" className="secondary history-toggle" aria-expanded={expanded} aria-controls="history-records"
+            onClick={() => setExpanded((current) => !current)}>
+            {expanded ? "Tampilkan lebih sedikit" : `Tampilkan semua (${records.length})`}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
