@@ -189,7 +189,7 @@ export default function AccountPanel({ api, changePassword, onError, notify, sig
       <section className="sheet account-sheet" aria-labelledby="password-title">
         <h2 id="password-title">Ubah kata sandi</h2>
         {googlePasswordHelp && <div className="account-password-help">
-          <p className="muted">Akun ini masuk dengan Google. Kalau belum pernah membuat kata sandi, kirim tautan ke email untuk membuatnya.</p>
+          <p className="muted">Akun ini masuk menggunakan Google. Kirim tautan ke email untuk membuat kata sandi pertama kali.</p>
           <PasswordSetupButton setup={passwordSetup} />
         </div>}
         <ActionForm action={async (data) => {
