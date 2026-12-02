@@ -21,6 +21,10 @@ export function writePreference(browser, storage, key, value) {
   }
 }
 
+export function invitationSettled(status) {
+  return status === 400 || status === 409;
+}
+
 export function invitationFromHash(hash) {
   return new URLSearchParams(hash.slice(1)).get("undangan") || null;
 }

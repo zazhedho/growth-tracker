@@ -41,3 +41,11 @@ test("reads and decodes the invitation token from the hash", async () => {
   assert.equal(invitationFromHash("#undangan="), null);
   assert.equal(invitationFromHash("#bagian"), null);
 });
+
+test("treats used, expired, invalid and already-joined invitations as settled", async () => {
+  const { invitationSettled } = await import("./navigation.js");
+  assert.equal(invitationSettled(400), true);
+  assert.equal(invitationSettled(409), true);
+  assert.equal(invitationSettled(500), false);
+  assert.equal(invitationSettled(undefined), false);
+});

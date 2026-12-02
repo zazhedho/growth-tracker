@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { readPreference, writePreference } from "../../utils/navigation";
+import { invitationSettled, readPreference, writePreference } from "../../utils/navigation";
 import AccountPanel from "../auth/AccountPanel";
 import ActionForm from "../common/ActionForm";
 import AddChildDialog from "./AddChildDialog";
@@ -111,7 +111,13 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
   }, [api, notify, onSelectFamily]);
 
   async function acceptInvitation() {
-    const joined = await api("/family-invitations/accept", { method: "POST", data: { token: invitation } });
+    let joined;
+    try {
+      joined = await api("/family-invitations/accept", { method: "POST", data: { token: invitation } });
+    } catch (error) {
+      if (invitationSettled(error.status)) onInvitationAccepted();
+      throw error;
+    }
     onInvitationAccepted();
     setMembersVersion((current) => current + 1);
     setFamilies(await api(familiesPath));
@@ -154,7 +160,9 @@ export default function Workspace({ api, changePassword, invitation, onInvitatio
       <main className="workspace-content">
         {status}
         {families && invitation && <ActionForm className="invitation-banner" action={acceptInvitation} onError={onError}
-          submitLabel="Terima undangan">
+          submitLabel="Terima undangan" actions={
+            <button type="button" className="quiet" onClick={onInvitationAccepted}>Abaikan</button>
+          }>
           <p>Kamu membuka tautan undangan keluarga.</p>
         </ActionForm>}
         <WorkspaceContext.Provider value={workspace}>{page}</WorkspaceContext.Provider>
