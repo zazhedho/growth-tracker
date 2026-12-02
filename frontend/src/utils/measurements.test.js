@@ -1,11 +1,25 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { growthNote, growthTicks } from "./measurements.js";
+import { growthNote, growthTicks, visibleMeasurementHistory } from "./measurements.js";
 
 const curves = JSON.parse(readFileSync(new URL("../../public/who-curves.json", import.meta.url)));
 const child = { name: "Nara", sex: "F", birth_date: "2026-01-01" };
 const record = { measured_on: "2026-01-16" };
+
+test("shows the five newest measurements first and expands to the full history", () => {
+  const dates = ["01-02", "05-08", "01-16", "06-02", "02-04", "05-08", "05-03"];
+  const records = dates.map((date, index) => ({ id: String(index), measured_on: `2026-${date}` }));
+  const ids = (rows) => rows.map(({ id }) => id);
+  assert.deepEqual(ids(visibleMeasurementHistory(records, false)), ["3", "5", "1", "6", "4"]);
+  assert.deepEqual(ids(visibleMeasurementHistory(records, true)), ["3", "5", "1", "6", "4", "2", "0"]);
+  assert.deepEqual(ids(records), ["0", "1", "2", "3", "4", "5", "6"]);
+});
+
+test("handles empty and short measurement histories", () => {
+  assert.deepEqual(visibleMeasurementHistory([], false), []);
+  assert.deepEqual(visibleMeasurementHistory([record], false), [record]);
+});
 
 test("compares the latest reading to the WHO curves at its fractional age", () => {
   for (const [weight_kg, note] of [

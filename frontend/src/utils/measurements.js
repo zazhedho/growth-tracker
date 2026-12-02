@@ -6,6 +6,13 @@ export const metrics = {
   head_cm: { label: "Lingkar kepala", tab: "Kepala", unit: "cm", max: 100 },
 };
 
+export const measurementHistoryPreviewSize = 5;
+
+export function visibleMeasurementHistory(records, expanded) {
+  const newestFirst = records.toSorted((a, b) => b.measured_on.localeCompare(a.measured_on) || b.id.localeCompare(a.id));
+  return expanded ? newestFirst : newestFirst.slice(0, measurementHistoryPreviewSize);
+}
+
 export function growthNote(child, record, curves) {
   if (!record || !curves) return null;
   const metric = Object.keys(metrics).find((key) => Number.isFinite(record[key]));

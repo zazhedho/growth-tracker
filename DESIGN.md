@@ -305,7 +305,6 @@ Each ribbon has a light ground and a saturated partner tone. The ground fills th
 - **Title** (800, 1.25rem, 1.05): character names inside cards. Milestone ribbon numerals also use the display face at this size.
 - **Body** (400, 16px, 1.5): all running copy, with paragraphs capped at 68ch. The 16px floor is a hard accessibility commitment.
 - **Label** (750 to 850, 1rem): form labels, chips, buttons (850) and disclosure summaries (850).
-- **Figure** (900, 1.15rem, tabular): the latest measurement values.
 
 ### Named Rules
 **The Tabular Everything Rule.** `font-variant-numeric: tabular-nums` is set on the root, so every date, age and measurement aligns. Don't switch it off locally.
@@ -316,11 +315,11 @@ Each ribbon has a light ground and a saturated partner tone. The ground fills th
 
 - **Workspace:** a two-column grid. The ink sidebar is clamp(16.5rem, 21vw, 19rem) wide, sticky, and full viewport height. The content column is padded clamp(1.25rem, 3.2vw, 3.1rem) and capped at 90rem.
 - **Workspace card grid:** at 54rem of available workspace content, account and family sheets use 3fr / 2fr columns with top-aligned cards and the 1.5rem panel gap. Page headings span both columns. Akun stacks Profil and Perangkat aktif in the wider left column, with the password card at the top of the right column. The stacked layout keeps the same reading and keyboard order. Keluarga places Undang anggota above Buat keluarga for owners. The measurement editor and upcoming immunizations with fewer than two entries cap at 42rem at the same threshold. Below the threshold, the stacked family page caps at 34.5rem above the mobile breakpoint.
-- **Child panel:** the header row holds the name plate, birthday chip and a one-line growth note, with the pink record button on the right. Below it is the growth grid: the chart sheet takes 2fr and the latest-figures and history sheet takes minmax(15rem, 1fr), with a 1rem gap.
+- **Child panel:** the header row holds the name plate, birthday chip and a one-line growth note, with the pink record button on the right. On Catatan, the full-width Pertumbuhan chart sits above Riwayat pengukuran and Perkembangan. History shows the newest measurement first. At 38rem of available sheet content, history uses a table with the secondary toggle at the top right. At narrower widths, the toggle spans the width below the card list.
 - **Auth:** a single 61rem panel split 1.15fr / 1fr. The ink intro shows three ribbon-backed animal faces and the form sits on the sheet.
 - **Rhythm:** gaps step through 0.35rem, 0.5rem, 0.75rem, 1rem and 1.5rem. Sheets pad at clamp(0.9rem, 2vw, 1.65rem).
 - **Targets:** every button, input, select, pill and summary is at least 2.75rem (44px) tall.
-- **Breakpoints:** at 65rem or less the growth grid stacks. At 48rem or less the workspace and auth panel go single-column, the family switcher and horizontal scroll-snapping character strip (12.9rem cards) sit at the top, navigation tabs sit at the bottom, and the child header sticks to the top with a full-width record button. At 25rem or less the record form drops to one column.
+- **Breakpoints:** at 48rem or less the workspace and auth panel go single-column, the family switcher and horizontal scroll-snapping character strip (12.9rem cards) sit at the top, navigation tabs sit at the bottom, and the child header sticks to the top with a full-width record button. At 25rem or less the record form drops to one column.
 
 ## Elevation & Depth
 
