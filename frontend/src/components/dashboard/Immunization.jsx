@@ -110,7 +110,7 @@ function Schedule({ view, child, ...actions }) {
       {view.bands.length === 0 && <p className="muted">Belum ada jadwal imunisasi.</p>}
     </div>
     <footer className="immunization-source muted">
-      <p>Sumber: <a href={view.schedule.url}>{view.schedule.source}</a></p>
+      <p>Sumber: {view.schedule.url?.startsWith("https://") ? <a href={view.schedule.url}>{view.schedule.source}</a> : view.schedule.source}</p>
       <p>Ini catatan, tidak menggantikan saran dokter.</p>
     </footer>
   </>;
