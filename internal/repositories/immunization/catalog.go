@@ -58,13 +58,21 @@ func catalogDoses(db *gorm.DB, scheduleID string) ([]domainimmunization.Dose, er
 	for _, row := range rows {
 		doses = append(doses, domainimmunization.Dose{
 			VaccineCode: row.VaccineCode, SeriesCode: row.SeriesCode, Label: row.DoseLabel, DoseNumber: row.DoseNumber,
-			Notes: row.Notes, SourceRef: row.SourceRef, LateAfter: row.LateAfter, MaxAge: row.MaxAge,
+			Notes: row.Notes, SourceRef: row.SourceRef, LateAfter: optional(row.LateAfter), MaxAge: optional(row.MaxAge),
 			Timing: domainimmunization.Timing{
 				Kind: row.Timing, Recommended: row.Recommended, AfterDose: row.AfterDose, Interval: row.Interval, Every: row.Every,
 			},
 		})
 	}
 	return doses, err
+}
+
+// GORM fills embedded pointers with a zero value even when every column is NULL.
+func optional(d *domainimmunization.Duration) *domainimmunization.Duration {
+	if d == nil || d.Unit == "" {
+		return nil
+	}
+	return d
 }
 
 func catalogCombinations(db *gorm.DB, scheduleID string) ([]domainimmunization.Combination, error) {

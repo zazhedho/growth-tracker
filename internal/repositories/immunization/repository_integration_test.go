@@ -37,6 +37,22 @@ func TestActiveCatalogMatchesSeed(t *testing.T) {
 	}
 }
 
+func TestActiveCatalogKeepsEmptyCutoffsNil(t *testing.T) {
+	catalog, err := NewRepository(pgtest.Open(t)).ActiveCatalog(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dose := range catalog.Doses {
+		if dose.VaccineCode == "influenza" && dose.SeriesCode == "default" && dose.DoseNumber == 1 {
+			if dose.MaxAge != nil || dose.LateAfter != nil {
+				t.Fatalf("Flu-1 cutoffs = %+v, %+v; want nil for NULL columns", dose.MaxAge, dose.LateAfter)
+			}
+			return
+		}
+	}
+	t.Fatal("Flu-1 not found")
+}
+
 func TestMemberRecordLifecycle(t *testing.T) {
 	repo := seededRepository(t)
 	ctx := t.Context()
