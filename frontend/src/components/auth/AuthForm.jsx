@@ -32,7 +32,7 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
   useEffect(() => {
     if (!signup) return;
     let active = true;
-    request("/user/register/status", "GET").catch(() => null).then((result) => {
+    void request("/user/register/status", "GET").catch(() => null).then((result) => {
       if (active) setCooldown(registrationOTP(result));
     });
     return () => { active = false; };
@@ -86,24 +86,8 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
 
   if (verifying) {
     return (
-      <ActionForm key="verify" className="auth-fields" onError={onError} submitLabel="Daftar" submitDisabled={resending}
-        action={async ({ otp_code }) => {
-          clearNotice();
-          await authenticate({ ...draft, otp_code }, true);
-        }}
-        actions={<>
-          <button type="button" className="secondary" disabled={seconds > 0 || resending} onClick={resend}>
-            {resending ? "Sedang mengirim…" : seconds ? `Kirim ulang kode (${seconds} detik)` : "Kirim ulang kode"}
-          </button>
-          <button type="button" className="quiet" disabled={resending} onClick={() => {
-            clearNotice();
-            setVerifying(false);
-          }}>Ubah email</button>
-        </>}>
-        <p className="status-text">Kode dikirim ke {draft.email}</p>
-        <Field label="Kode verifikasi" name="otp_code" inputMode="numeric" autoComplete="one-time-code"
-          pattern={otpPattern} maxLength={otpLength} sanitize={sanitizeOTP} required autoFocus />
-      </ActionForm>
+      <OTPVerification {...{ draft, authenticate, onError, clearNotice, seconds, resending, resend }}
+        onChangeEmail={() => setVerifying(false)} />
     );
   }
 
@@ -111,9 +95,40 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
     return <output className="status-text">Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.</output>;
   }
 
+  return <AuthDetails {...{ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }} />;
+}
+
+function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, resending, resend, onChangeEmail }) {
+  const resendLabel = seconds ? `Kirim ulang kode (${seconds} detik)` : "Kirim ulang kode";
+
   return (
-    <ActionForm key="details" className="auth-fields" action={submit} onError={onError} submitDisabled={checkingStatus}
-      submitLabel={checkingStatus ? "Memuat pendaftaran…" : needsOTP ? "Kirim kode verifikasi" : modeCopy[mode].submitLabel}>
+    <ActionForm className="auth-fields" onError={onError} submitLabel="Daftar" submitDisabled={resending}
+      action={async ({ otp_code }) => {
+        clearNotice();
+        await authenticate({ ...draft, otp_code }, true);
+      }}
+      actions={<>
+        <button type="button" className="secondary" disabled={seconds > 0 || resending} onClick={resend}>
+          {resending ? "Sedang mengirim…" : resendLabel}
+        </button>
+        <button type="button" className="quiet" disabled={resending} onClick={() => {
+          clearNotice();
+          onChangeEmail();
+        }}>Ubah email</button>
+      </>}>
+      <p className="status-text">Kode dikirim ke {draft.email}</p>
+      <Field label="Kode verifikasi" name="otp_code" inputMode="numeric" autoComplete="one-time-code"
+        pattern={otpPattern} maxLength={otpLength} sanitize={sanitizeOTP} required autoFocus />
+    </ActionForm>
+  );
+}
+
+function AuthDetails({ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }) {
+  const submitLabel = needsOTP ? "Kirim kode verifikasi" : modeCopy[mode].submitLabel;
+
+  return (
+    <ActionForm className="auth-fields" action={submit} onError={onError} submitDisabled={checkingStatus}
+      submitLabel={checkingStatus ? "Memuat pendaftaran…" : submitLabel}>
       {signup && <Field label="Nama" name="name" autoComplete="name" defaultValue={draft?.name}
         trim required minLength={3} maxLength={100} />}
       <Field label="Email" name="email" type="email" autoComplete={forgot ? "email" : "username"}

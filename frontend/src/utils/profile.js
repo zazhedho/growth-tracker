@@ -1,5 +1,5 @@
 function phoneKey(value) {
-  return value.replace(/[^0-9]/g, "").replace(/^0/, "62");
+  return value.replace(/\D/g, "").replace(/^0/, "62");
 }
 
 export function profileUpdate(saved, { name, phone, current_password }) {

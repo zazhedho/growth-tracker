@@ -19,7 +19,7 @@ export default function ActionForm({
     const fields = Array.from(form.elements).filter((field) => field.willValidate);
     const messages = {};
     for (const field of fields) {
-      if (field.hasAttribute("data-trim")) {
+      if (field.dataset?.trim !== undefined) {
         const { value, message } = trimmedName(field.value, field.dataset.minLength, field.dataset.maxLength);
         data[field.name] = value;
         if (message) messages[field.name] = message;

@@ -19,7 +19,7 @@ export async function request(path, method, data, token) {
   }
 }
 
-export function messageFor(path, status, error) {
+function registrationMessage(path, status, error) {
   if (path === "/user/register" && status === 400) {
     switch (error) {
       case "invalid or expired OTP":
@@ -36,6 +36,12 @@ export function messageFor(path, status, error) {
       return "Verifikasi email sedang dinonaktifkan. Muat ulang halaman untuk melanjutkan.";
     }
   }
+  return undefined;
+}
+
+export function messageFor(path, status, error) {
+  const registration = registrationMessage(path, status, error);
+  if (registration) return registration;
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }

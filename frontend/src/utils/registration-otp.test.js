@@ -34,6 +34,38 @@ test("localizes OTP API errors while keeping other registration failures generic
     "Tunggu sebelum meminta kode verifikasi lagi.");
   assert.equal(messageFor("/user/register/otp/send", 400, "registration OTP is disabled"),
     "Verifikasi email sedang dinonaktifkan. Muat ulang halaman untuk melanjutkan.");
+  assert.equal(messageFor("/user/register/otp/send", 400, "other"), "Periksa kembali data yang diisi.");
+  assert.equal(messageFor("/user/register", 401, "invalid or expired OTP"), "Email atau kata sandi tidak sesuai.");
+});
+
+test("localizes invitation, password, profile, and Google errors for their specific routes and statuses", () => {
+  const cases = [
+    ["/family-invitations/accept", 400, "Undangan sudah dipakai, kedaluwarsa, atau tidak valid."],
+    ["/user/reset-password", 400, "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru."],
+    ["/user/change/password", 400, "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat."],
+    ["/user", 400, "Periksa kembali isian profil dan kata sandi saat ini."],
+    ["/user", 409, "Nomor telepon sudah terdaftar."],
+    ["/user/google/login", 401, "Google tidak dapat memverifikasi akun ini. Coba lagi."],
+  ];
+  for (const [path, status, expected] of cases) {
+    assert.equal(messageFor(path, status, "other"), expected, `${path} ${status}`);
+    assert.equal(messageFor(path, 403), "Akun ini tidak memiliki akses.", path);
+  }
+});
+
+test("uses generic messages for remaining statuses without exposing server errors", () => {
+  const cases = [
+    [400, "Periksa kembali data yang diisi."],
+    [401, "Email atau kata sandi tidak sesuai."],
+    [403, "Akun ini tidak memiliki akses."],
+    [404, "Data tidak ditemukan."],
+    [409, "Data ini sudah terdaftar."],
+    [429, "Terlalu banyak percobaan. Tunggu sebentar."],
+    [500, "Permintaan gagal. Coba lagi."],
+  ];
+  for (const [status, expected] of cases) {
+    assert.equal(messageFor("/user/login", status, "invalid or expired OTP"), expected, String(status));
+  }
 });
 
 test("reads OTP error details and retry timing from the actual API envelope", async (context) => {
