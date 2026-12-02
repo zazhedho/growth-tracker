@@ -6,7 +6,7 @@ const requiredGroupMessage = "Isi setidaknya satu hasil ukur.";
 
 export default function ActionForm({
   action, submitLabel, submitClass, submitDisabled, actions, requiredGroup, initialErrors, initialFormError,
-  auxiliaryError, children, ...props
+  auxiliaryError, children, afterActions, ...props
 }) {
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -78,6 +78,7 @@ export default function ActionForm({
             </button>
             {actions}
           </div>
+          {afterActions}
         </fieldset>
       </FormErrors.Provider>
     </form>

@@ -12,5 +12,7 @@ func Register(r gin.IRouter, d module.Deps) error {
 	api := r.Group("").Use(d.Kit.Auth(), httpshared.RequireAccount)
 	api.GET("/families/:family_id/children", d.Kit.LoadPermissions(), h.ListChildren)
 	api.POST("/families/:family_id/children", h.CreateChild)
+	api.PUT("/children/:child_id", h.UpdateChild)
+	api.DELETE("/children/:child_id", h.DeleteChild)
 	return nil
 }

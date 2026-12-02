@@ -1,5 +1,6 @@
 import { passwordErrorMessage } from "../utils/form-validation.js";
 
+const birthDateConflict = "tanggal lahir tidak boleh setelah tanggal catatan anak yang paling awal";
 const registerPath = "/user/register";
 const passwordPaths = new Set([registerPath, "/user/change/password", "/user/reset-password"]);
 
@@ -76,6 +77,9 @@ const routeMessages = {
 export function messageFor(path, status, error) {
   const detail = passwordMessage(path, status, error) ?? registrationMessage(path, status, error);
   if (detail) return detail;
+  if (status === 400 && path.startsWith("/children/") && error === birthDateConflict) {
+    return error[0].toUpperCase() + error.slice(1) + ".";
+  }
   const route = routeMessages[path];
   if (route) {
     const message = route[status] ?? route.other;

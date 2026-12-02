@@ -18,12 +18,15 @@ import (
 )
 
 const (
-	familiesPath  = "/api/families"
-	membersSuffix = "/members"
-	allScope      = "?scope=all"
-	ownerName     = "Owner Parent"
-	ownerEmail    = "owner@example.test"
-	ownerRole     = "owner"
+	invitationSuffix = "/invitations"
+	acceptPath       = "/api/family-invitations/accept"
+	memberIDKey      = "user_id"
+	familiesPath     = "/api/families"
+	membersSuffix    = "/members"
+	allScope         = "?scope=all"
+	ownerName        = "Owner Parent"
+	ownerEmail       = "owner@example.test"
+	ownerRole        = "owner"
 )
 
 func TestFamilyInvitationFlow(t *testing.T) {
@@ -37,11 +40,11 @@ func TestFamilyInvitationFlow(t *testing.T) {
 		t.Fatalf("owner family: %+v", family)
 	}
 	familyPath := familiesPath + "/" + family.ID
-	invite := familyData[dtofamily.Invitation](t, familyRequest(t, engine, owner, "POST", familyPath+"/invitations", "", http.StatusCreated))
+	invite := familyData[dtofamily.Invitation](t, familyRequest(t, engine, owner, "POST", familyPath+invitationSuffix, "", http.StatusCreated))
 	payload := `{"token":"` + invite.Token + `"}`
-	familyRequest(t, engine, parent, "POST", "/api/family-invitations/accept", payload, http.StatusOK)
-	familyRequest(t, engine, stranger, "POST", "/api/family-invitations/accept", payload, http.StatusBadRequest)
-	familyRequest(t, engine, parent, "POST", familyPath+"/invitations", "", http.StatusNotFound)
+	familyRequest(t, engine, parent, "POST", acceptPath, payload, http.StatusOK)
+	familyRequest(t, engine, stranger, "POST", acceptPath, payload, http.StatusBadRequest)
+	familyRequest(t, engine, parent, "POST", familyPath+invitationSuffix, "", http.StatusNotFound)
 
 	membersPath := familyPath + membersSuffix
 	response := familyRequest(t, engine, parent, http.MethodGet, membersPath, "", http.StatusOK)
@@ -58,6 +61,23 @@ func TestFamilyInvitationFlow(t *testing.T) {
 	if len(families) != 1 || families[0].ID != family.ID || families[0].Role != "member" {
 		t.Fatalf("invited parent's families: %+v", families)
 	}
+	ownerID, memberID := members[0][memberIDKey], members[1][memberIDKey]
+	leavePath := membersPath + "/me"
+	memberPath := membersPath + "/" + memberID
+	for _, token := range []string{parent, stranger} {
+		familyRequest(t, engine, token, http.MethodDelete, familyPath, "", http.StatusNotFound)
+		familyRequest(t, engine, token, http.MethodDelete, memberPath, "", http.StatusNotFound)
+	}
+	familyRequest(t, engine, stranger, http.MethodDelete, leavePath, "", http.StatusNotFound)
+	familyRequest(t, engine, owner, http.MethodDelete, membersPath+"/invalid", "", http.StatusNotFound)
+	familyRequest(t, engine, owner, http.MethodDelete, leavePath, "", http.StatusBadRequest)
+	familyRequest(t, engine, owner, http.MethodDelete, membersPath+"/"+ownerID, "", http.StatusBadRequest)
+	familyRequest(t, engine, parent, http.MethodDelete, leavePath, "", http.StatusNoContent)
+	familyRequest(t, engine, owner, http.MethodDelete, memberPath, "", http.StatusNotFound)
+	rejoin := familyData[dtofamily.Invitation](t, familyRequest(t, engine, owner, http.MethodPost, familyPath+invitationSuffix, "", http.StatusCreated))
+	familyRequest(t, engine, parent, http.MethodPost, acceptPath, `{"token":"`+rejoin.Token+`"}`, http.StatusOK)
+	familyRequest(t, engine, owner, http.MethodDelete, memberPath, "", http.StatusNoContent)
+	familyRequest(t, engine, owner, http.MethodDelete, familyPath, "", http.StatusNoContent)
 }
 
 func assertMemberFields(t *testing.T, members []map[string]string) {
@@ -70,7 +90,7 @@ func assertMemberFields(t *testing.T, members []map[string]string) {
 		{"Other Parent", "parent@example.test", "member"},
 	} {
 		got := members[i]
-		if len(got) != 4 || got["user_id"] == "" || got["name"] != want.name || got["email"] != want.email || got["role"] != want.role {
+		if len(got) != 4 || got[memberIDKey] == "" || got["name"] != want.name || got["email"] != want.email || got["role"] != want.role {
 			t.Errorf("member %d = %+v", i, got)
 		}
 	}
@@ -122,6 +142,9 @@ func TestFamilyAdminScope(t *testing.T) {
 	members := familyData[[]map[string]string](t, familyRequest(t, engine, admin, http.MethodGet, membersPath+allScope, "", http.StatusOK))
 	if len(members) != 1 || members[0]["name"] != ownerName {
 		t.Fatalf("admin members with scope=all = %+v", members)
+	}
+	for _, path := range []string{familiesPath + "/" + other.ID, membersPath + "/me", membersPath + "/" + members[0][memberIDKey]} {
+		familyRequest(t, engine, admin, http.MethodDelete, path+allScope, "", http.StatusNotFound)
 	}
 }
 

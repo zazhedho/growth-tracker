@@ -5,6 +5,7 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("data tidak ditemukan")
-	ErrInvalid  = errors.New("periksa kembali data yang diisi")
+	ErrNotFound          = errors.New("data tidak ditemukan")
+	ErrBirthDateConflict = errors.New("tanggal lahir tidak boleh setelah tanggal catatan anak yang paling awal")
+	ErrInvalid           = errors.New("periksa kembali data yang diisi")
 )

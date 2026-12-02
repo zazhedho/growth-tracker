@@ -2433,6 +2433,70 @@
           "response": []
         },
         {
+          "name": "Delete family",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}"
+              ]
+            },
+            "description": "Owner only. Returns 204 with no body and permanently deletes the family, its children and their records, its memberships, and its invitations. Missing, malformed or inaccessible IDs return 404. Read permissions grant no write access."
+          },
+          "response": []
+        },
+        {
+          "name": "Remove family member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}/members/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}",
+                "members",
+                "{{user_id}}"
+              ]
+            },
+            "description": "Owner only. Returns 204 with no body. An owner removing themself gets 400. Missing, malformed or inaccessible IDs and non-member targets return 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Leave family",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/families/{{family_id}}/members/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "families",
+                "{{family_id}}",
+                "members",
+                "me"
+              ]
+            },
+            "description": "Uses the caller's membership. Returns 204 with no body. Owners get 400 and must delete the family instead. Missing, malformed or inaccessible family IDs return 404."
+          },
+          "response": []
+        },
+        {
           "name": "Create invitation",
           "request": {
             "method": "POST",
@@ -2563,6 +2627,60 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Update child",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rara\",\n  \"birth_date\": \"2024-08-01\",\n  \"sex\": \"F\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Family members can update a profile using the same validation as create. Returns 200 with the updated child. A birth date after the earliest measurement, immunization or milestone observation date returns 400. Missing, malformed or inaccessible child IDs return 404."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete child",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/children/{{child_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "children",
+                "{{child_id}}"
+              ]
+            },
+            "description": "Family owner only. Returns 204 with no body and permanently deletes the child, measurements, milestone observations, immunization records, and immunization series choices. Missing, malformed or inaccessible IDs return 404. Read permissions grant no write access."
           },
           "response": []
         },

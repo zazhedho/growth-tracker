@@ -26,6 +26,9 @@ func TestFamilyRoutesAndProtection(t *testing.T) {
 	d.DB = db
 	engine := routertest.Mount(t, Register, d)
 	want := []string{
+		"DELETE /api/families/:family_id",
+		"DELETE /api/families/:family_id/members/:user_id",
+		"DELETE /api/families/:family_id/members/me",
 		"GET /api/families",
 		"GET /api/families/:family_id/members",
 		"POST /api/families",
@@ -36,8 +39,12 @@ func TestFamilyRoutesAndProtection(t *testing.T) {
 		t.Fatalf("routes = %v, want %v", got, want)
 	}
 	const userID = "11111111-1111-1111-1111-111111111111"
+	familyPath := familiesPath + "/" + userID
 	for _, route := range []struct{ method, path string }{
-		{http.MethodGet, "/api/families"},
+		{http.MethodDelete, familyPath},
+		{http.MethodDelete, familyPath + membersSuffix + "/" + userID},
+		{http.MethodDelete, familyPath + membersSuffix + "/me"},
+		{http.MethodGet, familiesPath},
 		{http.MethodGet, "/api/families/" + userID + "/members"},
 		{http.MethodPost, "/api/families"},
 		{http.MethodPost, "/api/families/" + userID + "/invitations"},

@@ -3,18 +3,20 @@ import { ageInMonths, formatDate, todayIn } from "../../utils/dates";
 import { characterFor } from "../../utils/characters";
 import { growthNote, metrics } from "../../utils/measurements";
 import { SectionLoadError } from "../common/Feedback";
+import AddChildDialog from "./AddChildDialog";
 import ChildHeader from "./ChildHeader";
 import GrowthChart from "./GrowthChart";
 import Milestones from "./Milestones";
 import { LatestMeasurements, MeasurementEditor, MeasurementHistory } from "./Measurements";
 
-export default function ChildDashboard({ child, timezone, api, notify }) {
+export default function ChildDashboard({ child, canDeleteChild, onChildUpdated, onChildDeleted, timezone, api, notify }) {
   const [data, setData] = useState(null);
   const [curves, setCurves] = useState(undefined);
   const [editing, setEditing] = useState(undefined);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [curvesAttempt, setCurvesAttempt] = useState(0);
+  const [editingProfile, setEditingProfile] = useState(false);
   const recordButton = useRef(null);
   const path = "/children/" + child.id;
 
@@ -57,6 +59,11 @@ export default function ChildDashboard({ child, timezone, api, notify }) {
     recordButton.current?.focus();
   }
 
+  async function saveProfile(data) {
+    const saved = await api(path, { method: "PUT", data });
+    onChildUpdated(saved);
+  }
+
   async function saveMeasurement(input) {
     const endpoint = path + "/measurements";
     for (const field of Object.keys(metrics)) input[field] = input[field] ? Number(input[field]) : null;
@@ -88,7 +95,10 @@ export default function ChildDashboard({ child, timezone, api, notify }) {
   return (
     <article className={`child-panel ribbon-${character.ribbon}`}>
       <ChildHeader {...{ child, character, today }}
-        action={data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}>
+        action={<div className="child-header-actions">
+          {data && <button ref={recordButton} type="button" onClick={() => setEditing(null)}>Catat pengukuran</button>}
+          <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setEditingProfile(true)}>Ubah data anak</button>
+        </div>}>
         {latest ? <p className="growth-note">
           {note || (curves && "Perbandingan WHO belum tersedia.")}
           <time className="muted" dateTime={latest.measured_on.slice(0, 10)}>
@@ -96,6 +106,9 @@ export default function ChildDashboard({ child, timezone, api, notify }) {
           </time>
         </p> : data && <p className="muted">Belum ada pengukuran.</p>}
       </ChildHeader>
+      {editingProfile && <AddChildDialog {...{ child, timezone }} saveChild={saveProfile}
+        onClose={() => setEditingProfile(false)} onDeleted={onChildDeleted}
+        deleteChild={canDeleteChild ? () => api(path, { method: "DELETE" }) : undefined} />}
       {loadFailed && <SectionLoadError onRetry={retryRecords}>Catatan anak belum bisa dimuat.</SectionLoadError>}
       {!data && !loadFailed && <output className="status-text">Memuat catatan anak…</output>}
       {data && (

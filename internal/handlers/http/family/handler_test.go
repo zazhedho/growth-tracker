@@ -20,6 +20,7 @@ import (
 
 type serviceDouble struct {
 	writeCalled bool
+	writeArgs   []string
 	actor       domainfamily.Actor
 	req         dtofamily.ListRequest
 	result      dtofamily.ListResult
@@ -171,5 +172,56 @@ func TestFamilyWritesRejectMalformedJSON(t *testing.T) {
 			}
 
 		})
+	}
+}
+
+func (s *serviceDouble) DeleteFamily(_ context.Context, userID, familyID string) error {
+	s.writeArgs = []string{userID, familyID}
+	return s.err
+}
+
+func (s *serviceDouble) RemoveMember(_ context.Context, userID, familyID, memberID string) error {
+	s.writeArgs = []string{userID, familyID, memberID}
+	return s.err
+}
+
+func (s *serviceDouble) LeaveFamily(_ context.Context, userID, familyID string) error {
+	s.writeArgs = []string{userID, familyID}
+	return s.err
+}
+
+func TestFamilyWriteResponses(t *testing.T) {
+	const caller = "caller"
+	const familyID = "11111111-1111-1111-1111-111111111111"
+	const memberID = "22222222-2222-2222-2222-222222222222"
+	for _, tc := range []struct {
+		call   func(*Handler, *gin.Context)
+		err    error
+		status int
+		member string
+	}{
+		{(*Handler).DeleteFamily, nil, http.StatusNoContent, ""},
+		{(*Handler).RemoveMember, nil, http.StatusNoContent, memberID},
+		{(*Handler).RemoveMember, domainfamily.ErrOwnerRemoval, http.StatusBadRequest, memberID},
+		{(*Handler).LeaveFamily, domainfamily.ErrOwnerLeave, http.StatusBadRequest, ""},
+		{(*Handler).LeaveFamily, domainfamily.ErrNotFound, http.StatusNotFound, ""},
+	} {
+		svc := &serviceDouble{err: tc.err}
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		scope := authkit.Scope{UserID: caller, Permissions: map[string]struct{}{"family:list_any": {}}}
+		c.Request = httptest.NewRequestWithContext(authkit.WithScope(t.Context(), scope), http.MethodDelete, "/families/"+familyID+"?scope=all", nil)
+		c.Params = gin.Params{{Key: "family_id", Value: familyID}, {Key: "user_id", Value: tc.member}}
+		tc.call(New(svc), c)
+		c.Writer.WriteHeaderNow()
+		if rec.Code != tc.status || (tc.err != nil && !strings.Contains(rec.Body.String(), tc.err.Error())) {
+			t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+		}
+		if len(svc.writeArgs) < 2 || svc.writeArgs[0] != caller || svc.writeArgs[1] != familyID {
+			t.Fatalf("service args = %v", svc.writeArgs)
+		}
+		if tc.member != "" && (len(svc.writeArgs) != 3 || svc.writeArgs[2] != tc.member) {
+			t.Fatalf("service args = %v, want target %s", svc.writeArgs, tc.member)
+		}
 	}
 }

@@ -14,4 +14,7 @@ type Repository interface {
 	CreateFamily(ctx context.Context, userID, name string) (domainfamily.Family, error)
 	CreateInvitation(ctx context.Context, userID, familyID, tokenHash string, expires time.Time) error
 	AcceptInvitation(ctx context.Context, userID, tokenHash string) (string, error)
+	DeleteFamily(ctx context.Context, userID, familyID string) error
+	RemoveMember(ctx context.Context, userID, familyID, memberID string) error
+	LeaveFamily(ctx context.Context, userID, familyID string) error
 }

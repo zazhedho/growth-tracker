@@ -16,6 +16,13 @@ All routes use the caller's own account. Get a Bearer access token from `POST /a
 | POST | `/api/families` | token | `201` with the family and the caller's `owner` role. Invalid input returns `400`. |
 | POST | `/api/families/:family_id/invitations` | token, family owner | `201` with an invitation. An invalid UUID, missing family or caller who is outside the family or lacks its owner role gets `404`. |
 | POST | `/api/family-invitations/accept` | token | `200` with the joined family ID. Invalid input or an unknown, expired or used token returns `400`. An existing member presenting a valid unused token gets `409`. |
+| DELETE | `/api/families/:family_id` | token, family owner | `204`. Permanently deletes the family and cascades to its children and their records, memberships, and invitations. |
+| DELETE | `/api/families/:family_id/members/:user_id` | token, family owner | `204`. Removes the target member. The owner attempting to remove themself gets `400`. |
+| DELETE | `/api/families/:family_id/members/me` | token, family member | `204`. Removes the caller's membership. The owner gets `400` with instructions to delete the family instead. |
+
+All DELETE successes have an empty body. Missing and forbidden rows, malformed UUIDs, and a removal target
+who is outside the family return `404` with `data tidak ditemukan`. Gin routes the literal `/members/me`
+to the leave handler before the parameterized UUID route. Both routes are covered by integration tests.
 
 Missing or invalid access tokens return `401`. Impersonated accounts are rejected with `403`.
 Unexpected failures in authentication, permission loading or storage return `500`.
@@ -29,7 +36,8 @@ Unexpected failures in authentication, permission loading or storage return `500
 Omit `scope` or leave it empty to restrict both GET routes to families the caller belongs to. The server
 applies the same restriction when a caller requests `scope=all` without the permission. Other nonempty
 values return `400`. Only GET reads `scope`.
-Creating an invitation always requires the family owner role.
+Creating an invitation, deleting a family, and removing another member require the family owner role.
+The `family:list_any` permission gives read access only.
 
 ### List query parameters
 
