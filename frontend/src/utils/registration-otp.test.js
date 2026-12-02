@@ -4,6 +4,12 @@ import * as api from "../services/api.js";
 
 const { messageFor, request } = api;
 
+test("localizes failed password setup link requests", () => {
+  const path = "/user/forgot-password";
+  assert.equal(messageFor(path, 503), "Tautan kata sandi gagal dikirim. Coba lagi.");
+  assert.equal(messageFor(path, 429), "Tunggu sebentar sebelum meminta tautan kata sandi lagi.");
+});
+
 test("OTP is opt-in and only a successful status can turn it on", async () => {
   const { registrationOTP } = await import("./registration-otp.js");
   assert.equal(registrationOTP(undefined), null);

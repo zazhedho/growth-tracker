@@ -459,7 +459,8 @@ td button { padding-inline: .5rem; }
   background: var(--lilac);
 }
 .invitation-banner .form-fields { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.account-sheet form { margin-top: 1rem; max-width: 31rem; }
+.account-sheet form, .account-password-help { margin-top: 1rem; max-width: 31rem; }
+.account-password-help { display: grid; justify-items: start; gap: .5rem; }
 .account-heading { margin-bottom: 0; }
 .account-logout { display: none; }
 .account-profile { display: grid; gap: .65rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-top: .65rem; }

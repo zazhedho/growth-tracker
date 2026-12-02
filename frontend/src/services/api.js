@@ -65,6 +65,9 @@ export function messageFor(path, status, error) {
   if (path === "/user/reset-password" && status === 400) {
     return "Tautan tidak valid atau kata sandi belum memenuhi syarat. Periksa kata sandi atau minta tautan baru.";
   }
+  if (path === "/user/forgot-password") {
+    return status === 429 ? "Tunggu sebentar sebelum meminta tautan kata sandi lagi." : "Tautan kata sandi gagal dikirim. Coba lagi.";
+  }
   if (path === "/user/change/password" && status === 400) {
     return "Periksa kata sandi saat ini dan pastikan kata sandi baru memenuhi syarat.";
   }
