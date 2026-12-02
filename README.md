@@ -458,12 +458,30 @@ every component of a request logs and answers with the same `log_id`. A reposito
 make test        # go build ./... && go vet ./... && go test -race -count=1 ./...
 make lint        # golangci-lint (install with: make lint-install)
 make fmt         # golangci-lint fmt: formats the code and the import groups
-make hook-install   # git hooks: lint on commit, lint and tests on push
+make hook-install # install changed-path commit and push hooks
 ```
 
 The Docker image builds from `golang:1.27-alpine` and ships a static, stripped binary (`-trimpath`), and the migrations; `.dockerignore` keeps `.env*`, `.claude`, key and certificate files (`*.pem`, `*.key`), `.git`, docs and coverage output out of the build context, and a `HEALTHCHECK` calls `/healthcheck` on `PORT`, so `PORT` must be set in the container environment (the service requires it anyway). Dependabot (`.github/dependabot.yml`) opens weekly pull requests for Go modules, GitHub Actions and the Docker base image; the base image is pinned to the minor line, so only a new minor opens a PR.
 
-CI (`.github/workflows/ci.yml`, every action pinned by commit SHA) runs four jobs: golangci-lint (revive, goimports and the rest of `.golangci.yml`; the action builds v2.15.0 with the job's Go through `install-mode: goinstall`, so it matches `go 1.27`), `go vet` with a `go mod tidy` diff check, build and tests (with a PostgreSQL 19 service container and `GROWTH_TRACKER_TEST_DATABASE_URL` set), and `govulncheck`. The unit tests need no services.
+The hooks, CI and image builds use the same path groups. Go files, backend build and lint files,
+migrations, `internal/`, `cmd/` and `docs/postman/` select the backend. Files under `frontend/`
+select the frontend. Changes to `compose.yaml`, `.github/workflows/` or `.githooks/` select both.
+
+The pre-commit hook runs backend lint and frontend tests for staged changes. Install frontend
+dependencies with `npm --prefix frontend ci` to enable those tests. Pre-push checks the outgoing
+commits and runs lint and tests for backend changes, or tests and a build for frontend changes.
+
+CI checks the PR diff or the push to `main`. Backend jobs run golangci-lint, `go vet`, module and
+Postman JSON checks, build and race tests with PostgreSQL 19, and `govulncheck`. The frontend
+job installs dependencies with `npm ci`, runs tests and builds the app.
+
+On `main`, the image workflow publishes affected images with their commit SHA and moving
+`:main` and `:latest` tags. Automatic production deploys pull and update only services with
+successful image builds. Compose keeps the other service's running image reference, using
+`:main` in the config if that service has no running container. Readiness checks require both
+services. A manual deploy from a `main` commit with a successful image run redeploys both
+services at their latest successful build SHAs.
+
 The database, repository and migration tests run against a real PostgreSQL when `GROWTH_TRACKER_TEST_DATABASE_URL` is
 set, for example `postgres://postgres:test@127.0.0.1:55434/postgres?sslmode=disable` against a throwaway container,
 and are skipped otherwise (each test uses its own schema, with authkit's and this project's migrations applied).

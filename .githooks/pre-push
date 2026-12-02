@@ -1,8 +1,36 @@
 #!/bin/sh
 set -e
 
-echo "pre-push: running lint..."
-make lint
+. .githooks/changed-components.sh
+backend=false
+frontend=false
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    case "$local_sha" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+    if ! {
+        tip=$(git rev-parse --verify --end-of-options "$local_sha^{commit}") &&
+        case "$remote_sha" in
+            *[!0]*) base=$(git rev-parse --verify --end-of-options "$remote_sha^{commit}") ;;
+            *) base=$(git merge-base origin/main "$tip") ;;
+        esac &&
+        classify_changes "$base" "$tip"
+    }; then
+        echo "pre-push: could not compute a pushed range. Running both sets of checks."
+        backend=true
+        frontend=true
+    fi
+done
 
-echo "pre-push: running tests..."
-make test
+if [ "$backend" = true ]; then
+    make lint
+    make test
+fi
+if [ "$frontend" = true ]; then
+    npm --prefix frontend test
+    npm --prefix frontend run build
+fi
+if [ "$backend" = false ] && [ "$frontend" = false ]; then
+    echo "pre-push: no backend or frontend changes. Checks skipped."
+fi

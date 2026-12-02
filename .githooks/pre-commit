@@ -1,5 +1,25 @@
 #!/bin/sh
 set -e
 
-echo "pre-commit: running lint..."
-make lint
+. .githooks/changed-components.sh
+backend=false
+frontend=false
+if ! classify_changes --cached --diff-filter=ACMRD; then
+    echo "pre-commit: could not read staged changes. Running both checks."
+    backend=true
+    frontend=true
+fi
+
+if [ "$backend" = true ]; then
+    make lint
+fi
+if [ "$frontend" = true ]; then
+    if [ -d frontend/node_modules ]; then
+        npm --prefix frontend test
+    else
+        echo "pre-commit: frontend tests skipped. Install dependencies with npm --prefix frontend ci."
+    fi
+fi
+if [ "$backend" = false ] && [ "$frontend" = false ]; then
+    echo "pre-commit: no backend or frontend changes. Checks skipped."
+fi

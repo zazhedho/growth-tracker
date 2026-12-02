@@ -34,4 +34,4 @@ debug: lint
 hook-install:
 	@git config core.hooksPath .githooks
 	@chmod +x .githooks/pre-commit .githooks/pre-push
-	@echo "Git hooks installed. Lint runs on commit; lint and tests run on push."
+	@echo "Git hooks installed. Checks run for changed components on commit and push."
