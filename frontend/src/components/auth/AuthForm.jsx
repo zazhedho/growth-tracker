@@ -6,7 +6,7 @@ import AnimalFace from "../common/AnimalFace";
 import GoogleSignIn from "./GoogleSignIn";
 import { messageFor, request } from "../../services/api";
 import { authModeHref, parseAuthMode } from "../../utils/auth-mode";
-import { otpLength, otpPattern, sanitizeOTP } from "../../utils/form-validation";
+import { otpLength, otpPattern, passwordHint, passwordMaxLength, sanitizeOTP } from "../../utils/form-validation";
 import { cooldownSeconds, registrationOTP, remainingSeconds } from "../../utils/registration-otp";
 
 const modeCopy = {
@@ -19,6 +19,7 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
   const [requested, setRequested] = useState(false);
   const [cooldown, setCooldown] = useState(undefined);
   const [draft, setDraft] = useState(null);
+  const [passwordError, setPasswordError] = useState(undefined);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [deadlines, setDeadlines] = useState({});
@@ -66,6 +67,7 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
     } else if (needsOTP) {
       await sendCode(data);
       setDraft(data);
+      setPasswordError(undefined);
       setVerifying(true);
     } else {
       await authenticate(data, signup);
@@ -84,9 +86,20 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
     }
   }
 
+  function verificationFailed(error) {
+    const issue = error.registrationIssue;
+    if (!issue) {
+      onError(error);
+      return;
+    }
+    setPasswordError(issue.password);
+    setVerifying(false);
+    if (issue.form) onError(new Error(issue.form));
+  }
+
   if (verifying) {
     return (
-      <OTPVerification {...{ draft, authenticate, onError, clearNotice, seconds, resending, resend }}
+      <OTPVerification {...{ draft, authenticate, clearNotice, seconds, resending, resend }} onError={verificationFailed}
         onChangeEmail={() => setVerifying(false)} />
     );
   }
@@ -95,7 +108,7 @@ function AuthFields({ mode, authenticate, onError, clearNotice, onForgot }) {
     return <output className="status-text">Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.</output>;
   }
 
-  return <AuthDetails {...{ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }} />;
+  return <AuthDetails {...{ mode, signup, forgot, draft, passwordError, submit, onError, onForgot, checkingStatus, needsOTP }} />;
 }
 
 function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, resending, resend, onChangeEmail }) {
@@ -123,23 +136,25 @@ function OTPVerification({ draft, authenticate, onError, clearNotice, seconds, r
   );
 }
 
-function AuthDetails({ mode, signup, forgot, draft, submit, onError, onForgot, checkingStatus, needsOTP }) {
+function AuthDetails({ mode, signup, forgot, draft, passwordError, submit, onError, onForgot, checkingStatus, needsOTP }) {
   const submitLabel = needsOTP ? "Kirim kode verifikasi" : modeCopy[mode].submitLabel;
 
   return (
     <ActionForm className="auth-fields" action={submit} onError={onError} submitDisabled={checkingStatus}
+      initialErrors={{ password: passwordError }}
       submitLabel={checkingStatus ? "Memuat pendaftaran…" : submitLabel}>
       {signup && <Field label="Nama" name="name" autoComplete="name" defaultValue={draft?.name}
         trim required minLength={3} maxLength={100} />}
       <Field label="Email" name="email" type="email" autoComplete={forgot ? "email" : "username"}
-        defaultValue={draft?.email} autoFocus={Boolean(draft)} required maxLength={100} />
+        defaultValue={draft?.email} autoFocus={Boolean(draft) && !passwordError} required maxLength={100} />
       {signup && <Field label="Nomor HP" name="phone" type="tel" defaultValue={draft?.phone} required />}
       {!forgot && <Field label="Kata sandi" name="password" type="password" required
         labelAction={mode === "login" && (
           <button type="button" className="quiet" onClick={onForgot}>Lupa kata sandi?</button>
         )}
-        autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} maxLength={signup ? 64 : 72}
-        hint={signup ? "Minimal 8 karakter." : undefined} defaultValue={draft?.password} />}
+        autoComplete={signup ? "new-password" : "current-password"} maxLength={signup ? passwordMaxLength : 72}
+        data-password-policy={signup ? "" : undefined} hint={signup ? passwordHint : undefined}
+        defaultValue={draft?.password} autoFocus={Boolean(passwordError)} />}
     </ActionForm>
   );
 }

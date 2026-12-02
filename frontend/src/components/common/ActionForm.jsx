@@ -5,11 +5,11 @@ export const FormErrors = createContext({});
 const requiredGroupMessage = "Isi setidaknya satu hasil ukur.";
 
 export default function ActionForm({
-  action, onError, submitLabel, submitClass, submitDisabled, actions, requiredGroup, children, ...props
+  action, onError, submitLabel, submitClass, submitDisabled, actions, requiredGroup, initialErrors, children, ...props
 }) {
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState(initialErrors ?? {});
 
   async function submit(event) {
     event.preventDefault();
@@ -19,13 +19,13 @@ export default function ActionForm({
     const fields = Array.from(form.elements).filter((field) => field.willValidate);
     const messages = {};
     for (const field of fields) {
+      let message = fieldMessage(field);
       if (field.dataset?.trim !== undefined) {
-        const { value, message } = trimmedName(field.value, field.dataset.minLength, field.dataset.maxLength);
-        data[field.name] = value;
-        if (message) messages[field.name] = message;
-      } else if (!field.validity.valid) {
-        messages[field.name] = fieldMessage(field);
+        const trimmed = trimmedName(field.value, field.dataset.minLength, field.dataset.maxLength);
+        data[field.name] = trimmed.value;
+        message = trimmed.message;
       }
+      if (message) messages[field.name] = message;
     }
     if (requiredGroup && !requiredGroup.some((name) => data[name])) {
       const name = requiredGroup[0];

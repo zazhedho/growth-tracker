@@ -1,3 +1,8 @@
+import { passwordErrorMessage } from "../utils/form-validation.js";
+
+const registerPath = "/user/register";
+const passwordPaths = new Set([registerPath, "/user/change/password", "/user/reset-password"]);
+
 export async function request(path, method, data, token) {
   const headers = { Accept: "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
@@ -20,7 +25,7 @@ export async function request(path, method, data, token) {
 }
 
 function registrationMessage(path, status, error) {
-  if (path === "/user/register" && status === 400) {
+  if (path === registerPath && status === 400) {
     switch (error) {
       case "invalid or expired OTP":
         return "Kode verifikasi salah atau kedaluwarsa. Coba lagi atau minta kode baru.";
@@ -39,9 +44,21 @@ function registrationMessage(path, status, error) {
   return undefined;
 }
 
+export function registrationDetailsIssue(path, status, error) {
+  if (path !== registerPath) return undefined;
+  if (status === 409) return { form: "Email atau nomor HP sudah terdaftar." };
+  const password = passwordMessage(path, status, error);
+  return password ? { password } : undefined;
+}
+
+function passwordMessage(path, status, error) {
+  if (status === 400 && passwordPaths.has(path)) return passwordErrorMessage(error);
+  return undefined;
+}
+
 export function messageFor(path, status, error) {
-  const registration = registrationMessage(path, status, error);
-  if (registration) return registration;
+  const detail = passwordMessage(path, status, error) ?? registrationMessage(path, status, error);
+  if (detail) return detail;
   if (path === "/family-invitations/accept" && status === 400) {
     return "Undangan sudah dipakai, kedaluwarsa, atau tidak valid.";
   }

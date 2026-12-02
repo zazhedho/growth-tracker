@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { messageFor, request } from "../services/api";
+import { messageFor, registrationDetailsIssue, request } from "../services/api";
 
 const storageKey = "growth-session";
 
@@ -67,7 +67,9 @@ export default function useSession() {
       clear();
       throw new Error("Sesi berakhir. Masuk kembali untuk melanjutkan.");
     }
-    throw new Error(messageFor(path, result.status, result.error));
+    throw Object.assign(new Error(messageFor(path, result.status, result.error)), {
+      registrationIssue: registrationDetailsIssue(path, result.status, result.error),
+    });
   }, [clear, store]);
 
   async function authenticate(data, signup) {
