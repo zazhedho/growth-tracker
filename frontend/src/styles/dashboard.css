@@ -717,6 +717,15 @@ fieldset.metric-tabs { border: 0; margin: 0; min-inline-size: 0; padding: 0; }
 .confirm-dialog :is(h2, p, label) { overflow-wrap: anywhere; }
 .confirm-dialog > p { margin-bottom: 1rem; }
 .confirm-dialog form { display: grid; gap: 1rem; }
+.confirm-dialog label { display: block; }
+.confirm-name {
+  background: var(--lilac);
+  border-radius: .35rem;
+  padding-inline: .35rem;
+  font-weight: 900;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .confirm-dialog .actions { justify-content: end; gap: .6rem; }
 @media (max-width: 30rem) { .confirm-dialog .actions { flex-direction: column-reverse; align-items: stretch; } }
 
