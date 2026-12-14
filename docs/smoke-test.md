@@ -39,9 +39,9 @@ curl -i localhost:18080/readyz
 docker pause growth-tracker-smoke;   curl -i -m 8 localhost:18080/readyz     # 503
 docker unpause growth-tracker-smoke; curl -i localhost:18080/readyz          # 200 again
 curl -i -X POST localhost:18080/api/user/register -H 'Content-Type: application/json' \
-  -d '{"name":"Smoke User","email":"smoke.user@example.com","phone":"081200000001","password":"Password1!"}'
+  -d '{"name":"Smoke User","email":"smoke.user@example.com","phone":"081200000001","password":"G7!vQ4nZr2xP"}'
 curl -s -X POST localhost:18080/api/user/login -H 'Content-Type: application/json' \
-  -d '{"identifier":"smoke.user@example.com","password":"Password1!"}'      # note data.access_token
+  -d '{"identifier":"smoke.user@example.com","password":"G7!vQ4nZr2xP"}'  # note data.access_token
 TOKEN=<access_token from the login response>
 curl -i localhost:18080/api/user  -H "Authorization: Bearer $TOKEN"        # 200
 curl -i localhost:18080/api/users                                          # 401
