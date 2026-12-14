@@ -70,7 +70,7 @@ Run `npm test` in `frontend/` to check date and age calculations and `npm run bu
 
 Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` before building the dashboard to show Google sign-in. Use a Google
 OAuth web client registered for the dashboard origin and configure the same client ID in authkit.
-The dashboard sends a fresh nonce with each Google ID token.
+The dashboard creates a random nonce when the Google button loads and sends it with each ID token.
 
 For password reset email, enable the backend email reset setting and set `RESET_URL_TEMPLATE` to the
 dashboard origin followed by `/reset-password?token={token}`. For local development, use
@@ -118,7 +118,7 @@ OIDC providers are allow-listed in `OIDC_PROVIDERS`, a JSON array. For example:
 [{"name":"work-id","issuer":"https://id.example.test","client_ids":["client-id"],"link_by_email":false}]
 ```
 
-Send a fresh client-generated `nonce` with each `id_token` to `POST /api/user/oidc/:provider/login` or the Google
+Send a client-generated `nonce` with each `id_token` to `POST /api/user/oidc/:provider/login` or the Google
 alias `POST /api/user/google/login`. The dashboard creates and sends the nonce automatically. First-time OIDC users
 follow the public-registration flag. Redis makes ID tokens single-use and OIDC login fails closed when Redis is
 unavailable; without Redis, OIDC has no replay protection. `link_by_email` defaults to true; set it to false unless
