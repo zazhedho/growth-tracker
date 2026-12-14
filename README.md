@@ -13,6 +13,8 @@ The backend provides:
 
 - Gin HTTP router and PostgreSQL through GORM
 - JWT authentication and permission-first RBAC, provided by [`authkit`](https://github.com/zazhedho/authkit)
+- Optional email verification, OIDC sign-in and TOTP MFA with backup codes
+- Configurable password policy with composition, personal-info, sequence and breach checks
 - runtime application configuration stored in the database (`app_configs`)
 - optional Redis for sessions, rate limiting and caches
 - one explicit startup and shutdown flow (`cmd/api` -> `internal/app`)
@@ -68,6 +70,7 @@ Run `npm test` in `frontend/` to check date and age calculations and `npm run bu
 
 Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` before building the dashboard to show Google sign-in. Use a Google
 OAuth web client registered for the dashboard origin and configure the same client ID in authkit.
+The dashboard creates a random nonce when the Google button loads and sends it with each ID token.
 
 For password reset email, enable the backend email reset setting and set `RESET_URL_TEMPLATE` to the
 dashboard origin followed by `/reset-password?token={token}`. For local development, use
@@ -92,8 +95,69 @@ grants with authkit's `module-seed` (see [Adding a module](docs/adding-a-module.
 
 Values in `app_configs` change without a restart: external URLs, feature toggles, integration settings.
 The built-in auth flags are `auth.public_registration_enabled`, `auth.register_otp_enabled` and
-`auth.password_reset_email_enabled`, seeded by authkit's migrations. A key that is missing or has
-`is_active = false` falls back to the value in code; an active row overrides it through its `value`.
+`auth.password_reset_email_enabled`, seeded by authkit's migrations. The email-verification flag
+`auth.email_verification_enabled` has no row by default and stays off until one is added. A key that is missing or
+has `is_active = false` falls back to the value in code; an active row overrides it through its `value`.
+
+### Sign-in options and MFA
+
+The backend supports email verification and MFA, but both are disabled in zegrow and the dashboard has no screens
+for either feature.
+
+Email verification is controlled by the `auth.email_verification_enabled` app-config flag; set
+`CONFIG_EMAIL_VERIFICATION` to use another key. `POST /api/user/verify-email/send` sends a code by default, and
+`POST /api/user/verify-email` verifies it. Set `VERIFICATION_METHOD=link` to send a link built from
+`VERIFICATION_URL`; `{token}` is replaced, or a `token` query parameter is added. Both modes need Redis and SMTP,
+and verification credentials work once. The send route gives the same response for registered and unknown
+addresses. Set `REQUIRE_VERIFIED_EMAIL=true` to require verified addresses for password login while verification
+is enabled.
+
+OIDC providers are allow-listed in `OIDC_PROVIDERS`, a JSON array. For example:
+
+```json
+[{"name":"work-id","issuer":"https://id.example.test","client_ids":["client-id"],"link_by_email":false}]
+```
+
+Send a client-generated `nonce` with each `id_token` to `POST /api/user/oidc/:provider/login` or the Google
+alias `POST /api/user/google/login`. The dashboard creates and sends the nonce automatically. First-time OIDC users
+follow the public-registration flag. Redis makes ID tokens single-use and OIDC login fails closed when Redis is
+unavailable; without Redis, OIDC has no replay protection. `link_by_email` defaults to true; set it to false unless
+the provider's verified email reliably proves ownership.
+
+MFA is off by default. Set `MFA_ENABLED=true` to enable TOTP and backup codes. MFA needs Redis and SMTP, plus
+distinct standard-base64 keys that each decode to 32 bytes. Set `MFA_CURRENT_KEY_ID` to the active key ID and keep
+old keys while stored MFA secrets still use them. Generate keys with `openssl rand -base64 32` and keep them in a
+secret manager. An enrolled user's password or OIDC login returns `403 mfa_required` and an `mfa_token`, without a
+session or access token. Complete login at `POST /api/user/login/mfa` with a TOTP or backup code. Confirmation at
+`POST /api/user/mfa/totp/confirm` returns backup codes once after setup at `/api/user/mfa/totp/setup`. With MFA
+enabled, enrolled callers need fresh AAL 2 proof for password or profile changes, account deletion, and user
+administration create, update, delete and impersonation routes.
+
+The default password policy accepts 8–64 characters with a lowercase letter, uppercase letter, digit and symbol.
+It rejects personal information, common character sequences, more than two repeated digits and known breached
+passwords. bcrypt caps input at 72 bytes. The breach check uses Have I Been Pwned (HIBP) and sends only the first
+five SHA-1 hex characters; network errors allow the password unless `PASSWORD_BREACH_FAIL_CLOSED=true`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MFA_ENABLED` | `false` | Enable TOTP MFA and backup codes; needs Redis and SMTP |
+| `MFA_ISSUER` | `APP_NAME` | Issuer shown in authenticator apps |
+| `MFA_KEYS` | none | Comma-separated `id:base64key` values; each key must decode to 32 bytes |
+| `MFA_CURRENT_KEY_ID` | none | ID of the active MFA encryption key |
+| `OIDC_PROVIDERS` | none | JSON array of allowed providers; `link_by_email` defaults to `true` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_IDS` | none | Enable the Google OIDC provider; IDs may be comma-separated |
+| `VERIFICATION_METHOD` | `code` | `code` or `link`; link mode also needs `VERIFICATION_URL` |
+| `VERIFICATION_URL` | none | Link destination; `{token}` is replaced or a `token` query parameter is appended |
+| `REQUIRE_VERIFIED_EMAIL` | `false` | Require verified email for password login while verification is enabled |
+| `CONFIG_EMAIL_VERIFICATION` | `auth.email_verification_enabled` | App-config key controlling email verification |
+| `PASSWORD_MIN_LENGTH` | `8` | Minimum password length |
+| `PASSWORD_MAX_LENGTH` | `64` | Maximum password length |
+| `PASSWORD_REQUIRE_COMPOSITION` | `true` | Require password composition |
+| `PASSWORD_DENY_PERSONAL_INFO` | `true` | Reject passwords containing the user's personal information |
+| `PASSWORD_DENY_SEQUENCES` | `true` | Reject common character sequences |
+| `PASSWORD_MAX_REPEATED_DIGITS` | `2` | Maximum repeated digits; `0` disables this rule |
+| `PASSWORD_BREACH_CHECK` | `true` | Check passwords against HIBP |
+| `PASSWORD_BREACH_FAIL_CLOSED` | `false` | Reject passwords if the breach check cannot reach HIBP |
 
 ## Project structure
 
