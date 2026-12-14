@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageFor, registrationDetailsIssue, request } from "../services/api";
+import { googleLoginRequest } from "../utils/oidc-nonce";
 
 const storageKey = "growth-session";
 
@@ -83,9 +84,9 @@ export default function useSession(onSessionExpired) {
     store(value);
   }
 
-  async function authenticateGoogle(credential) {
+  async function authenticateGoogle(credential, nonce) {
     const value = await api("/user/google/login", {
-      method: "POST", data: { id_token: credential }, authenticated: false,
+      method: "POST", data: googleLoginRequest(credential, nonce), authenticated: false,
     });
     version.current++;
     store(value);
