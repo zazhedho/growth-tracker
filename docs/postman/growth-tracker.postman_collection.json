@@ -119,6 +119,38 @@
     {
       "key": "milestone_id",
       "value": "social-smile"
+    },
+    {
+      "key": "oidc_provider",
+      "value": ""
+    },
+    {
+      "key": "oidc_id_token",
+      "value": ""
+    },
+    {
+      "key": "oidc_nonce",
+      "value": ""
+    },
+    {
+      "key": "mfa_token",
+      "value": ""
+    },
+    {
+      "key": "mfa_code",
+      "value": ""
+    },
+    {
+      "key": "mfa_backup_code",
+      "value": ""
+    },
+    {
+      "key": "verification_code",
+      "value": ""
+    },
+    {
+      "key": "verification_token",
+      "value": ""
     }
   ],
   "item": [
@@ -210,7 +242,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"08123456789\",\n  \"password\": \"Password1!\"\n}"
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"08123456789\",\n  \"password\": \"G7!vQ4nZr2xP\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/register",
@@ -288,7 +320,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Jane OTP\",\n  \"email\": \"jane.otp@example.com\",\n  \"phone\": \"08123456790\",\n  \"password\": \"Password1!\",\n  \"otp_code\": \"123456\"\n}"
+              "raw": "{\n  \"name\": \"Jane OTP\",\n  \"email\": \"jane.otp@example.com\",\n  \"phone\": \"08123456790\",\n  \"password\": \"G7!vQ4nZr2xP\",\n  \"otp_code\": \"123456\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/register",
@@ -327,8 +359,12 @@
                 "exec": [
                   "const json = pm.response.json();",
                   "if (json && json.data) {",
-                  "  if (json.data.access_token) pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "  if (json.data.access_token) {",
+                  "    pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "    pm.collectionVariables.unset('mfa_token');",
+                  "  }",
                   "  if (json.data.refresh_token) pm.collectionVariables.set('refresh_token', json.data.refresh_token);",
+                  "  if (json.data.mfa_token) pm.collectionVariables.set('mfa_token', json.data.mfa_token);",
                   "}"
                 ]
               }
@@ -347,7 +383,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"admin@example.com\",\n  \"password\": \"Password1!\"\n}"
+              "raw": "{\n  \"identifier\": \"admin@example.com\",\n  \"password\": \"G7!vQ4nZr2xP\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/login",
@@ -390,7 +426,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"08123456789\",\n  \"password\": \"Password1!\"\n}"
+              "raw": "{\n  \"identifier\": \"08123456789\",\n  \"password\": \"G7!vQ4nZr2xP\"\n}"
             },
             "description": "Alternative login flow. identifier accepts phone and will be normalized by the backend."
           },
@@ -421,8 +457,12 @@
                 "exec": [
                   "const json = pm.response.json();",
                   "if (json && json.data) {",
-                  "  if (json.data.access_token) pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "  if (json.data.access_token) {",
+                  "    pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "    pm.collectionVariables.unset('mfa_token');",
+                  "  }",
                   "  if (json.data.refresh_token) pm.collectionVariables.set('refresh_token', json.data.refresh_token);",
+                  "  if (json.data.mfa_token) pm.collectionVariables.set('mfa_token', json.data.mfa_token);",
                   "}"
                 ]
               }
@@ -441,7 +481,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"id_token\": \"{{google_id_token}}\"\n}"
+              "raw": "{\n  \"id_token\": \"{{google_id_token}}\",\n  \"nonce\": \"{{oidc_nonce}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/google/login",
@@ -455,7 +495,7 @@
                 "login"
               ]
             },
-            "description": "Existing Google-linked users can still log in. If auth.public_registration_enabled=false, first-time Google login must not auto-create a new user."
+            "description": "Send the fresh nonce used to obtain this ID token. Existing Google-linked users can log in; first-time users need public registration enabled."
           },
           "response": []
         },
@@ -564,7 +604,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"{{reset_token}}\",\n  \"new_password\": \"NewPassword1!\"\n}"
+              "raw": "{\n  \"token\": \"{{reset_token}}\",\n  \"new_password\": \"W5#nC8!yT2qR\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/reset-password",
@@ -609,9 +649,350 @@
             "description": "Blacklists the access token and ends its session. The JSON body is optional: refresh_token also revokes that refresh token (only when it belongs to the caller). Send no body to revoke the access token alone."
           },
           "response": []
+        },
+        {
+          "name": "OIDC Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/oidc/{{oidc_provider}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "oidc",
+                "{{oidc_provider}}",
+                "login"
+              ]
+            },
+            "description": "Set oidc_provider to a configured OIDC_PROVIDERS name. Send the fresh nonce used to obtain this ID token. First-time users need public registration enabled. Redis makes ID tokens single-use; without Redis, replay protection is unavailable.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"{{oidc_id_token}}\",\n  \"nonce\": \"{{oidc_nonce}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.access_token) {",
+                  "    pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "    pm.collectionVariables.unset('mfa_token');",
+                  "  }",
+                  "  if (json.data.refresh_token) pm.collectionVariables.set('refresh_token', json.data.refresh_token);",
+                  "  if (json.data.mfa_token) pm.collectionVariables.set('mfa_token', json.data.mfa_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Email Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/verify-email/send",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "verify-email",
+                "send"
+              ]
+            },
+            "description": "Controlled by auth.email_verification_enabled. Needs Redis and SMTP. The response is the same for registered and unknown addresses.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/verify-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "verify-email"
+              ]
+            },
+            "description": "Controlled by auth.email_verification_enabled. Code mode uses email and verification_code. For VERIFICATION_METHOD=link, set verification_token and leave verification_code blank. Credentials work once; needs Redis and SMTP.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"code\": \"{{verification_code}}\",\n  \"token\": \"{{verification_token}}\"\n}"
+            }
+          },
+          "response": []
         }
       ],
       "description": "Public registration is controlled by app_configs key auth.public_registration_enabled. If false, register-related endpoints and first-time Google login registration are blocked. Registration OTP is controlled separately by auth.register_otp_enabled. Password reset email delivery is controlled by auth.password_reset_email_enabled."
+    },
+    {
+      "name": "MFA",
+      "description": "MFA needs MFA_ENABLED=true, Redis and SMTP. Login challenges and management requests are available only when MFA is configured.",
+      "item": [
+        {
+          "name": "Login With MFA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/login/mfa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "login",
+                "mfa"
+              ]
+            },
+            "description": "Use after password or OIDC login returns 403 mfa_required; the first-factor request stores mfa_token. Set exactly one of mfa_code or mfa_backup_code. Success stores the new access and refresh tokens.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mfa_token\": \"{{mfa_token}}\",\n  \"code\": \"{{mfa_code}}\",\n  \"backup_code\": \"{{mfa_backup_code}}\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.access_token) {",
+                  "    pm.collectionVariables.set('access_token', json.data.access_token);",
+                  "    pm.collectionVariables.unset('mfa_token');",
+                  "  }",
+                  "  if (json.data.refresh_token) pm.collectionVariables.set('refresh_token', json.data.refresh_token);",
+                  "  if (json.data.mfa_token) pm.collectionVariables.set('mfa_token', json.data.mfa_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MFA Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/mfa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "mfa"
+              ]
+            },
+            "description": "Returns whether the signed-in user has MFA enabled. Requires MFA and Redis to be configured."
+          },
+          "response": []
+        },
+        {
+          "name": "Setup TOTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/mfa/totp/setup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "mfa",
+                "totp",
+                "setup"
+              ]
+            },
+            "description": "Requires a fresh sign-in and, for a local-password account, the current password. Add the returned otpauth_uri to an authenticator, then confirm it. External-login accounts may omit password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"G7!vQ4nZr2xP\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm TOTP Setup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/mfa/totp/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "mfa",
+                "totp",
+                "confirm"
+              ]
+            },
+            "description": "Requires a fresh sign-in and a current TOTP code. Returns backup_codes once; save them securely. Enabling MFA ends existing sessions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"G7!vQ4nZr2xP\",\n  \"code\": \"{{mfa_code}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Regenerate Backup Codes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/mfa/backup-codes/regenerate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "mfa",
+                "backup-codes",
+                "regenerate"
+              ]
+            },
+            "description": "Requires a fresh MFA session and current TOTP code. New backup codes are returned once and invalidate the previous codes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{mfa_code}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Disable TOTP MFA",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/user/mfa/totp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "mfa",
+                "totp"
+              ]
+            },
+            "description": "Requires a fresh MFA session, current password, and exactly one current TOTP or backup code. Set either mfa_code or mfa_backup_code and leave the other blank.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"G7!vQ4nZr2xP\",\n  \"code\": \"{{mfa_code}}\",\n  \"backup_code\": \"{{mfa_backup_code}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset User MFA",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user/{{user_id}}/mfa/reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "{{user_id}}",
+                "mfa",
+                "reset"
+              ]
+            },
+            "description": "Admin route for another enrolled user. Requires the user-administration permission and fresh step-up proof; the target user’s tokens are revoked."
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "Users",
@@ -710,7 +1091,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Staff User\",\n  \"email\": \"staff@example.com\",\n  \"phone\": \"08123456788\",\n  \"password\": \"Password1!\",\n  \"role\": \"viewer\"\n}"
+              "raw": "{\n  \"name\": \"Staff User\",\n  \"email\": \"staff@example.com\",\n  \"phone\": \"08123456788\",\n  \"password\": \"G7!vQ4nZr2xP\",\n  \"role\": \"viewer\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user",
@@ -756,7 +1137,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Updated Current User\",\n  \"email\": \"current@example.com\",\n  \"phone\": \"08123456780\",\n  \"current_password\": \"Password1!\"\n}"
+              "raw": "{\n  \"name\": \"Updated Current User\",\n  \"email\": \"current@example.com\",\n  \"phone\": \"08123456780\",\n  \"current_password\": \"G7!vQ4nZr2xP\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user",
@@ -813,7 +1194,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"current_password\": \"Password1!\",\n  \"new_password\": \"NewPassword1!\"\n}"
+              "raw": "{\n  \"current_password\": \"G7!vQ4nZr2xP\",\n  \"new_password\": \"W5#nC8!yT2qR\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/user/change/password",
@@ -953,7 +1334,7 @@
             "description": "Destructive. Usually use only on a disposable account. Needs current_password in the body; ends all of the user's tokens and sessions.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"current_password\": \"Password1!\"\n}"
+              "raw": "{\n  \"current_password\": \"G7!vQ4nZr2xP\"\n}"
             }
           },
           "response": []

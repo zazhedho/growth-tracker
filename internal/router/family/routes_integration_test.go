@@ -166,7 +166,7 @@ func mountFamilyRoutes(t *testing.T, db *gorm.DB) *gin.Engine {
 	return engine
 }
 
-const familyAccountPassword = "SampleFamilyPass42!"
+const familyAccountPassword = "Lantern-River48!"
 
 func registerParent(t *testing.T, engine http.Handler, name, email, phone string) string {
 	t.Helper()

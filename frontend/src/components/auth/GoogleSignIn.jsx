@@ -1,6 +1,7 @@
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { SectionLoadError } from "../common/Feedback";
+import { newLoginNonce } from "../../utils/oidc-nonce";
 
 const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -8,6 +9,8 @@ export default function GoogleSignIn({ nonce, authenticate, onError, clearNotice
   const wrapper = useRef(null);
   const container = useRef(null);
   const pending = useRef(false);
+  const loginNonce = useRef(null);
+  if (loginNonce.current === null) loginNonce.current = newLoginNonce();
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -37,13 +40,14 @@ export default function GoogleSignIn({ nonce, authenticate, onError, clearNotice
     const identity = window.google.accounts.id;
     identity.initialize({
       client_id: clientId,
+      nonce: loginNonce.current,
       callback: async ({ credential }) => {
         if (!container.current || pending.current || !credential) return;
         pending.current = true;
         setLoading(true);
         clearNotice();
         try {
-          await authenticate(credential);
+          await authenticate(credential, loginNonce.current);
         } catch (error) {
           onError(error);
         } finally {
