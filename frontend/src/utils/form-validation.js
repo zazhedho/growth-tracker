@@ -43,6 +43,13 @@ const passwordRules = [
     message: "Kata sandi perlu minimal 1 simbol (misalnya ! @ # $).",
   },
 ];
+const serverPasswordRules = [
+  { error: "password must not contain personal information", message: "Kata sandi tidak boleh memuat nama atau email Anda." },
+  { error: "password must not contain sequential characters", message: "Kata sandi tidak boleh berisi deretan karakter berurutan." },
+  { error: "password contains too many repeated digits", message: "Kata sandi terlalu banyak angka berulang." },
+  { error: "password has appeared in a data breach", message: "Kata sandi ini pernah bocor di internet. Pilih yang lain." },
+  { error: "password breach check unavailable", message: "Pemeriksaan kata sandi belum tersedia. Coba lagi sebentar lagi." },
+];
 
 export function passwordProblem(password) {
   return passwordRules.find(({ fails }) => fails(password))?.message ?? "";
@@ -50,7 +57,8 @@ export function passwordProblem(password) {
 
 export function passwordErrorMessage(error) {
   if (!error) return undefined;
-  return passwordRules.find((rule) => rule.error === error)?.message;
+  return passwordRules.find((rule) => rule.error === error)?.message
+    ?? serverPasswordRules.find((rule) => rule.error === error)?.message;
 }
 
 export function sanitizePhone(value) {

@@ -25,6 +25,19 @@ test("new passwords report the first unmet rule in authkit order", () => {
   for (const [password, message] of cases) assert.equal(passwordProblem(password), message, password);
 });
 
+test("server password-policy errors have Indonesian messages", () => {
+  const cases = [
+    ["password must not contain personal information", "Kata sandi tidak boleh memuat nama atau email Anda."],
+    ["password must not contain sequential characters", "Kata sandi tidak boleh berisi deretan karakter berurutan."],
+    ["password contains too many repeated digits", "Kata sandi terlalu banyak angka berulang."],
+    ["password has appeared in a data breach", "Kata sandi ini pernah bocor di internet. Pilih yang lain."],
+    ["password breach check unavailable", "Pemeriksaan kata sandi belum tersedia. Coba lagi sebentar lagi."],
+  ];
+
+  for (const [error, message] of cases) assert.equal(validation.passwordErrorMessage(error), message);
+  assert.equal(validation.passwordErrorMessage("unrecognized password error"), undefined);
+});
+
 test("field validation applies the password policy only to marked inputs", () => {
   const field = { type: "text", value: "12345678", validity: { valid: true } };
   const dataset = { passwordPolicy: "" };
